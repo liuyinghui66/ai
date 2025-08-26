@@ -1,8 +1,12 @@
 {
+<<<<<<< HEAD
   "recommendations": [
     "Vue.volar",
     "dbaeumer.vscode-eslint",
     "EditorConfig.EditorConfig",
     "esbenp.prettier-vscode"
   ]
+=======
+  "recommendations": ["Vue.volar"]
+>>>>>>> befcfdd1bca6b4739c73ae7665d908e3d67bca8d
 }
