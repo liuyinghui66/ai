@@ -12,8 +12,17 @@
     "@element-plus/icons-vue": "^2.3.2",
     "element-plus": "^2.11.1",
     "pinia": "^3.0.3",
+<<<<<<< HEAD
     "vue": "^3.5.20",
     "vue-router": "^4.5.1"
+=======
+<<<<<<< HEAD
+    "vue": "^3.5.20",
+    "vue-router": "^4.5.1"
+=======
+    "vue": "^3.5.18"
+>>>>>>> befcfdd1bca6b4739c73ae7665d908e3d67bca8d
+>>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.1",

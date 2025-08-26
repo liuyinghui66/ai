@@ -1,9 +1,16 @@
 <!-- src/components/LoginCard.vue -->
 <template>
     <div class="login-card">
+<<<<<<< HEAD
         <!-- 功能选择标题 -->
         <div class="function-title">
             <h2>请选择您需要的功能8222</h2>
+=======
+
+        <!-- 功能选择标题 -->
+        <div class="function-title">
+            <h2>请选择您需要的功能</h2>
+>>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
         </div>
 
         <!-- 功能模块 -->
