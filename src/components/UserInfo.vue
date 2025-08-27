@@ -1,0 +1,86 @@
+<!-- src/components/UserInfo.vue -->
+<template>
+  <div class="user-info">
+    <div class="user-avatar">
+      <el-avatar :size="60" class="avatar-placeholder">
+        <el-icon :size="30">
+          <User />
+        </el-icon>
+      </el-avatar>
+    </div>
+    <div class="user-details">
+      <h2 class="welcome-text">欢迎，用户姓名！</h2>
+      <p class="welcome-message">祝您今天工作顺利</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { User } from '@element-plus/icons-vue'
+</script>
+
+<style scoped>
+.user-info {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  padding: 15px;
+  margin: 15px 20px; /* 保持左右边距一致 */
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.user-avatar {
+  margin-right: 15px;
+}
+
+.avatar-placeholder {
+  background: linear-gradient(135deg, #95a7f7, #a274cf);
+  color: white;
+}
+
+.user-details {
+  flex: 1;
+  overflow: hidden;
+}
+
+.welcome-text {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin: 0 0 5px 0;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.welcome-message {
+  font-size: 0.9rem;
+  opacity: 0.7;
+  margin: 0;
+  color: #666;
+}
+
+/* 响应式设计 */
+@media (max-width: 480px) {
+  .user-info {
+    margin: 10px 15px; /* 调整移动端边距 */
+    padding: 12px;
+  }
+
+  .user-avatar :deep(.el-avatar) {
+    width: 50px !important;
+    height: 50px !important;
+  }
+
+  .welcome-text {
+    font-size: 1.2rem;
+  }
+
+  .welcome-message {
+    font-size: 0.8rem;
+  }
+}
+</style>

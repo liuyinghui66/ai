@@ -8,8 +8,6 @@
         <router-view />
       </div>
 
-      <!-- 底部标签栏：无需传参，无需监听 -->
-      <BottomTab />
     </main>
     <router-view v-else />
   </div>
@@ -18,7 +16,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import BottomTab from './components/BottomTab.vue'
 
 const route = useRoute()
 const isLoginPage = computed(() => route.path === '/login')
@@ -29,7 +26,8 @@ const isLoginPage = computed(() => route.path === '/login')
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  max-width: 800px;
+  width: 100%;
+  max-width: 100%;
   background: linear-gradient(45deg, #f0f5ff 0%, #e6f7ff 100%);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
@@ -47,6 +45,7 @@ const isLoginPage = computed(() => route.path === '/login')
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  width: 100%;
 }
 
 .content-area {
@@ -54,6 +53,7 @@ const isLoginPage = computed(() => route.path === '/login')
   padding-bottom: 80px;
   /* 为底部标签栏留出空间 */
   overflow-y: auto;
+  width: 100%;
 }
 
 /* 响应式设计 */
