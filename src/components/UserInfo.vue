@@ -9,14 +9,25 @@
       </el-avatar>
     </div>
     <div class="user-details">
-      <h2 class="welcome-text">欢迎，用户姓名！</h2>
-      <p class="welcome-message">祝您今天工作顺利</p>
+      <h2 class="welcome-text">欢迎，{{ username }} ！</h2>
+      <p class="welcome-message">祝您身体健康，万事顺遂</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { User } from '@element-plus/icons-vue'
+import { User } from '@element-plus/icons-vue';
+import { ref, onMounted } from 'vue';
+
+const username = ref('');
+
+onMounted(() => {
+  // 从 sessionStorage 中获取用户名
+  const storedUsername = sessionStorage.getItem('username');
+  if (storedUsername) {
+    username.value = storedUsername;
+  }
+});
 </script>
 
 <style scoped>
@@ -27,7 +38,7 @@ import { User } from '@element-plus/icons-vue'
   backdrop-filter: blur(10px);
   border-radius: 15px;
   padding: 15px;
-  margin: 15px 20px; /* 保持左右边距一致 */
+  margin: 15px 20px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
@@ -44,6 +55,15 @@ import { User } from '@element-plus/icons-vue'
 .user-details {
   flex: 1;
   overflow: hidden;
+}
+
+.welcome-container {
+  display: flex;
+  align-items: center;
+}
+
+.user-details {
+  margin-left: 10px;
 }
 
 .welcome-text {
@@ -66,7 +86,8 @@ import { User } from '@element-plus/icons-vue'
 /* 响应式设计 */
 @media (max-width: 480px) {
   .user-info {
-    margin: 10px 15px; /* 调整移动端边距 */
+    margin: 10px 15px;
+    /* 调整移动端边距 */
     padding: 12px;
   }
 

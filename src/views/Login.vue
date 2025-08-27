@@ -1,39 +1,45 @@
+<!-- src/views/Login.vue -->
 <template>
     <div class="medical-login-container">
         <!-- 登录表单区域 -->
         <div class="login-card">
-            <!-- 顶部品牌与标题 -->
             <div class="brand-area">
                 <h1 class="logo">医药AI销售助手</h1>
                 <p class="slogan">智能赋能医药销售，合规高效触达</p>
             </div>
 
-            <!-- 登录表单 -->
-            <form @submit.prevent="handleLogin">
-                <div class="form-group">
-                    <label for="account">账号：</label>
-                    <input type="text" id="account" v-model="account" placeholder="请输入工号/邮箱" class="input-field"
-                        :disabled="isSubmitting" />
-                </div>
-                <div class="form-group">
-                    <label for="password">密码：</label>
-                    <div class="password-wrapper">
-                        <input :type="showPassword ? 'text' : 'password'" id="password" v-model="password"
-                            placeholder="请输入密码" class="input-field" :disabled="isSubmitting" />
-                        <span class="toggle-password" @click="showPassword = !showPassword" :disabled="isSubmitting">
-                            {{ showPassword ? '隐藏' : '显示' }}
-                        </span>
-                    </div>
-                </div>
+            <!-- 登录表单：使用 Element Plus 组件 -->
+            <el-form :model="loginForm" label-width="50px" @submit.prevent="handleLogin">
+                <el-form-item label="账号">
+                    <el-input v-model="loginForm.account" placeholder="请输入工号/邮箱" :disabled="isSubmitting"
+                        @keyup.enter="handleLogin" />
+                </el-form-item>
+
+                <el-form-item label="密码">
+                    <el-input :type="showPassword ? 'text' : 'password'" v-model="loginForm.password"
+                        placeholder="请输入密码" :disabled="isSubmitting" @keyup.enter="handleLogin">
+                        <template #suffix>
+                            <span class="toggle-password" @click="togglePasswordVisibility"
+                                :class="{ 'disabled': isSubmitting }">
+                                {{ showPassword ? '隐藏' : '显示' }}
+                            </span>
+                        </template>
+                    </el-input>
+                </el-form-item>
+
                 <div class="link-group">
-                    <a href="#" class="forgot-link" @click.prevent="handleForgotPassword"
-                        :disabled="isSubmitting">忘记密码？</a>
+                    <a href="#" class="forgot-link" @click.prevent="handleForgotPassword" :disabled="isSubmitting">
+                        忘记密码？
+                    </a>
                 </div>
-                <button type="submit" class="login-btn" :disabled="isSubmitting">
-                    <span v-if="!isSubmitting">智能登录</span>
-                    <span v-else class="loading-icon">→</span>
-                </button>
-            </form>
+
+                <el-form-item>
+                    <el-button type="primary" native-type="submit" class="login-btn" :disabled="isSubmitting">
+                        <span v-if="!isSubmitting">智能登录</span>
+                        <span v-else class="loading-icon">→</span>
+                    </el-button>
+                </el-form-item>
+            </el-form>
 
             <!-- 底部合规与辅助信息 -->
             <div class="footer-info">
@@ -44,34 +50,76 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+// 引入你封装的登录 API
+import { login } from '@/api/login'
 
-// 路由实例
 const router = useRouter()
 
-// 响应式数据
-const account = ref('')
-const password = ref('')
+// 表单数据
+const loginForm = reactive({
+    account: '',
+    password: ''
+})
+
+// 模拟登录返回的成功数据
+const loginBack = {
+    code: 200,
+    message: '请求成功',
+    data: {
+        token: 'fake-jwt-token-123456', // 模拟 token
+        role: ['admin'] // 可以模拟角色
+    }
+}
+// 登录失败的响应
+const loginFail = {
+    code: 400,
+    message: '账号或密码错误',
+    data: {}
+}
+// 提交状态
+const isSubmitting = ref(false)
+// 控制密码可见性
 const showPassword = ref(false)
-const isSubmitting = ref(false) // 控制提交中状态，防止重复点击
-
+const togglePasswordVisibility = () => {
+    showPassword.value = !showPassword.value
+}
 // 登录处理函数
-const handleLogin = () => {
-    isSubmitting.value = true // 点击后立即禁用按钮，防止重复提交
+const handleLogin = async () => {
+    if (isSubmitting.value) return
+    isSubmitting.value = true
+    try {
+        // 模拟登录逻辑
+        const { account, password } = loginForm
 
-    // 写死账号密码校验（即时响应）
-    if (account.value.trim() === 'admin' && password.value.trim() === '123') {
-        // 保存登录状态
-        sessionStorage.setItem('isLogin', 'true')
-        router.push('/home')
-    } else {
-        alert('账号或密码错误！')
+        let res
+        if (account === 'admin' && password === '123456') {
+            res = loginBack // 登录成功
+        } else {
+            res = loginFail // 登录失败
+        }
+
+        if (res.code === 200) {
+            console.log('登录成功，token：', res.data.token)
+            sessionStorage.setItem('token', res.data.token)
+            sessionStorage.setItem('isLogin', 'true')
+            sessionStorage.setItem('role', JSON.stringify(res.data.role))
+            sessionStorage.setItem('username', account);
+            router.push('/home')
+        } else {
+            alert(res.message || '账号或密码错误！')
+        }
+    } catch (error) {
+        console.error('请求出错：', error)
+        alert('网络错误，请稍后重试')
+    } finally {
         isSubmitting.value = false
     }
 }
 
-// 忘记密码处理（提示逻辑）
+
+// 忘记密码处理
 const handleForgotPassword = () => {
     alert('请联系企业管理员重置密码，或通过企业邮箱自助重置～')
 }
@@ -98,7 +146,7 @@ const handleForgotPassword = () => {
     background-color: #fff;
     border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    padding: 30px 40px;
+    padding: 30px 10px;
 }
 
 /* 品牌区域样式 */
@@ -120,52 +168,52 @@ const handleForgotPassword = () => {
 }
 
 /* 表单组样式 */
-.form-group {
+.el-form-item {
     margin-bottom: 20px;
 }
 
-.form-group label {
-    display: block;
-    margin-bottom: 6px;
+.el-form-item label {
     color: #333;
     font-size: 14px;
 }
 
-.input-field {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #ccc;
+/* Element Plus 输入框样式覆盖 */
+:deep(.el-input__wrapper) {
     border-radius: 6px;
-    font-size: 14px;
-    transition: border-color 0.3s ease;
+    box-shadow: none;
+    border: 1px solid #ccc;
 }
 
-.input-field:focus {
-    outline: none;
+:deep(.el-input__wrapper:hover) {
     border-color: #007bff;
 }
 
-.input-field:disabled {
+:deep(.el-input__wrapper:focus) {
+    border-color: #007bff;
+    box-shadow: 0 0 0 1px #007bff;
+}
+
+:deep(.el-input__inner) {
+    font-size: 14px;
+}
+
+:deep(.el-input.is-disabled .el-input__wrapper) {
     background-color: #f5f5f5;
     cursor: not-allowed;
 }
 
-/* 密码输入框及切换样式 */
-.password-wrapper {
-    position: relative;
-}
-
+/* 密码切换按钮样式（覆盖 Element Plus suffix 插槽） */
 .toggle-password {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
     color: #007bff;
     cursor: pointer;
     font-size: 14px;
 }
 
-.toggle-password:disabled {
+.toggle-password:hover {
+    text-decoration: underline;
+}
+
+.toggle-password.disabled {
     color: #999;
     cursor: not-allowed;
 }
@@ -173,6 +221,7 @@ const handleForgotPassword = () => {
 /* 链接组（忘记密码） */
 .link-group {
     margin-bottom: 25px;
+    text-align: right;
 }
 
 .forgot-link {
@@ -192,7 +241,7 @@ const handleForgotPassword = () => {
     text-decoration: none;
 }
 
-/* 登录按钮样式 */
+/* 登录按钮样式（覆盖 el-button） */
 .login-btn {
     width: 100%;
     padding: 12px 0;
