@@ -14,7 +14,7 @@
 import BottomTab from '../components/BottomTab.vue'
 import LoginCard from '../components/LoginCard.vue'
 import Header from '../components/Header.vue'
-import UserInfo from '../components/UserInfo.vue' // 引入 UserInfo 组件
+import UserInfo from '../components/UserInfo.vue' 
 </script>
 
 <style scoped>
