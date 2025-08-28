@@ -5,15 +5,15 @@ const request = axios.create({
   baseURL: "/api",
   timeout: 5000,
   headers: {
-    "Content-Type": "application/json;charset=UTF-8", // 设置请求头的编码格式
+    "Content-Type": "application/json;charset=UTF-8", // 请求头编码格式
   },
 });
 
 // 请求拦截器
 request.interceptors.request.use(
   (config) => {
-    // 接口文档里的请求头，除了 content-Type（axios 会根据请求体自动设）
-    config.headers["accept"] = "application/json"; // 示例
+    // 接口文档里的请求头
+    config.headers["accept"] = "application/json";
     config.headers["x-request-ID"] = "自定义唯一标识";
     return config;
   },

@@ -52,7 +52,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-// 引入你封装的登录 API
+// 引入封装的登录 API
 import { login } from '@/api/login'
 
 const router = useRouter()
@@ -63,52 +63,41 @@ const loginForm = reactive({
     password: ''
 })
 
-// 模拟登录返回的成功数据
-const loginBack = {
-    code: 200,
-    message: '请求成功',
-    data: {
-        token: 'fake-jwt-token-123456', // 模拟 token
-        role: ['admin'] // 可以模拟角色
-    }
-}
-// 登录失败的响应
-const loginFail = {
-    code: 400,
-    message: '账号或密码错误',
-    data: {}
-}
 // 提交状态
 const isSubmitting = ref(false)
 // 控制密码可见性
 const showPassword = ref(false)
+
 const togglePasswordVisibility = () => {
     showPassword.value = !showPassword.value
 }
+
 // 登录处理函数
 const handleLogin = async () => {
     if (isSubmitting.value) return
     isSubmitting.value = true
+
     try {
-        // 模拟登录逻辑
         const { account, password } = loginForm
 
-        let res
-        if (account === 'admin' && password === '123456') {
-            res = loginBack // 登录成功
-        } else {
-            res = loginFail // 登录失败
-        }
+        const res = await login({
+            account,
+            password
+        })
 
         if (res.code === 200) {
             console.log('登录成功，token：', res.data.token)
             sessionStorage.setItem('token', res.data.token)
             sessionStorage.setItem('isLogin', 'true')
             sessionStorage.setItem('role', JSON.stringify(res.data.role))
-            sessionStorage.setItem('username', account);
+            sessionStorage.setItem('username', account)
             router.push('/home')
+        } else if (res.code === 400) {
+            alert(res.message || '请求参数异常，请检查账号密码')
+        } else if (res.code === 500) {
+            alert(res.message || '系统异常，请稍后重试')
         } else {
-            alert(res.message || '账号或密码错误！')
+            alert(res.message || '未知错误，请联系管理员')
         }
     } catch (error) {
         console.error('请求出错：', error)
@@ -117,7 +106,6 @@ const handleLogin = async () => {
         isSubmitting.value = false
     }
 }
-
 
 // 忘记密码处理
 const handleForgotPassword = () => {
