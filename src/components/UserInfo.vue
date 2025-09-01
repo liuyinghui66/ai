@@ -11,6 +11,7 @@
     <div class="user-details">
       <h2 class="welcome-text">欢迎，{{ username }} ！</h2>
       <p class="welcome-message">祝您身体健康，万事顺遂</p>
+      <button class="my-button" @click="handleLogout">退出登录</button>
     </div>
   </div>
 </template>
@@ -22,12 +23,30 @@ import { ref, onMounted } from 'vue';
 const username = ref('');
 
 onMounted(() => {
-  // 从 sessionStorage 中获取用户名
-  const storedUsername = sessionStorage.getItem('username');
+  // 从 localStorage 中获取用户名
+  const storedUsername = localStorage.getItem('username');
   if (storedUsername) {
     username.value = storedUsername;
   }
 });
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+const isLoggedIn = ref(false);
+
+onMounted(() => {
+  // 检测登录状态
+  isLoggedIn.value = localStorage.getItem('token') !== null;
+});
+
+const handleLogout = () => {
+
+  localStorage.removeItem('token');
+  localStorage.removeItem('username');
+  localStorage.removeItem('roles');
+  // 跳转到登录页
+  router.push('/login');
+};
 </script>
 
 <style scoped>
@@ -42,6 +61,22 @@ onMounted(() => {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
+
+.my-button {
+  margin: -20px -5px;
+  background: #e48a83;
+  color: #fff;
+  border: none;
+  border-radius: 15px;
+  position: fixed;
+  top: 100%;
+  left: 100%;
+  height: 45%;
+  width: 20%;
+  font-size: 14px;
+  transform: translateX(-100%) translateY(-100%);
+}
+
 
 .user-avatar {
   margin-right: 15px;

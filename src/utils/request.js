@@ -1,38 +1,41 @@
 import axios from "axios";
 
-// 创建 axios 实例，配置基础地址、超时时间
-const request = axios.create({
-  baseURL: "/api",
+const service = axios.create({
+  baseURL: "http://10.52.129.151:8041/api",
   timeout: 5000,
   headers: {
-    "Content-Type": "application/json;charset=UTF-8", // 请求头编码格式
+    "Content-Type": "application/json;charset=UTF-8", // 请求头
   },
 });
-
 // 请求拦截器
-request.interceptors.request.use(
+service.interceptors.request.use(
   (config) => {
     // 接口文档里的请求头
     config.headers["accept"] = "application/json";
-    config.headers["x-request-ID"] = "自定义唯一标识";
+    config.headers["x-request-ID"] = "onlyOne";
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers["Authorization"] = `Bearer ${token}`;
+    }
+
     return config;
   },
   (error) => {
     return Promise.reject(error);
   }
 );
-
 // 响应拦截器（统一处理响应）
-request.interceptors.response.use(
+service.interceptors.response.use(
   (response) => {
-    // 直接返回响应体，简化后续使用
     return response.data;
   },
   (error) => {
-    // 统一处理错误，比如弹提示
-    console.error("请求出错：", error);
+    if (error.response.status === 403) {
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+    }
     return Promise.reject(error);
   }
 );
 
-export default request;
+export default service;

@@ -12,32 +12,38 @@ const routes = [
     path: "/login",
     name: "Login",
     component: Login,
+    meta: { requiresAuth: false },
   },
   // 登录界面路由
   {
     path: "/home",
     name: "HomePage",
     component: HomePage,
+    meta: { requiresAuth: true },
   },
   {
     path: "/ai-sales-assistant",
     name: "AI销售助手",
     component: AiSales,
+    meta: { requiresAuth: true },
   },
   {
     path: "/work-todo",
     name: "工作待办",
     component: Work,
+    meta: { requiresAuth: true },
   },
   {
     path: "/customer-profile",
     name: "客户画像",
     component: Customer,
+    meta: { requiresAuth: true },
   },
   {
-    path: "/visit-arrangement", // 新增拜访安排路由
+    path: "/visit-arrangement",
     name: "拜访安排",
     component: Visit,
+    meta: { requiresAuth: true },
   },
   {
     path: "/",
@@ -46,8 +52,22 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes,
+  history: createWebHistory(),
+  routes: routes,
+});
+
+// 全局前置守卫
+router.beforeEach((to, from, next) => {
+  if (to.meta.requiresAuth) {
+    const token = localStorage.getItem("token");
+    if (token) {
+      next(); // 有 token
+    } else {
+      next("/login"); // 没 token，跳登录页
+    }
+  } else {
+    next(); // 不需要登录的页面，直接放行
+  }
 });
 
 export default router;

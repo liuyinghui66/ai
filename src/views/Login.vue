@@ -7,7 +7,6 @@
                 <h1 class="logo">医药AI销售助手</h1>
                 <p class="slogan">智能赋能医药销售，合规高效触达</p>
             </div>
-
             <!-- 登录表单：使用 Element Plus 组件 -->
             <el-form :model="loginForm" label-width="50px" @submit.prevent="handleLogin">
                 <el-form-item label="账号">
@@ -54,13 +53,14 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 // 引入封装的登录 API
 import { login } from '@/api/login'
-
+import service from '@/utils/request.js'
 const router = useRouter()
-
 // 表单数据
 const loginForm = reactive({
     account: '',
-    password: ''
+    password: '',
+    name: '',
+    access_token: '',
 })
 
 // 提交状态
@@ -71,33 +71,28 @@ const showPassword = ref(false)
 const togglePasswordVisibility = () => {
     showPassword.value = !showPassword.value
 }
-
 // 登录处理函数
 const handleLogin = async () => {
     if (isSubmitting.value) return
     isSubmitting.value = true
-
     try {
-        const { account, password } = loginForm
-
         const res = await login({
-            account,
-            password
+            account: loginForm.account,
+            password: loginForm.password,
+            name: loginForm.name,
+            access_token: loginForm.access_token
         })
-
         if (res.code === 200) {
-            console.log('登录成功，token：', res.data.token)
-            sessionStorage.setItem('token', res.data.token)
-            sessionStorage.setItem('isLogin', 'true')
-            sessionStorage.setItem('role', JSON.stringify(res.data.role))
-            sessionStorage.setItem('username', account)
+            console.log('登录成功，token：', res)
+            localStorage.setItem('token', res.data.access_token)
+            localStorage.setItem('roles', JSON.stringify(res.data.roles))
+            localStorage.setItem('username', res.data.name)
+
             router.push('/home')
-        } else if (res.code === 400) {
-            alert(res.message || '请求参数异常，请检查账号密码')
-        } else if (res.code === 500) {
-            alert(res.message || '系统异常，请稍后重试')
+        } else if (res.code === 403) {
+            alert(res.message || '账号或密码错误')
         } else {
-            alert(res.message || '未知错误，请联系管理员')
+            alert(res.message || '未知错误')
         }
     } catch (error) {
         console.error('请求出错：', error)
