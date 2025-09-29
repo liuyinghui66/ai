@@ -69,17 +69,6 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- 思考状态 -->
-                        <div v-if="msg.type === 'thinking'" class="thinking-content">
-                            <span>处理中</span>
-                            <div class="typing-indicator">
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -861,42 +850,6 @@ body {
     30% {
         transform: translateY(-3px);
     }
-}
-
-.thinking-content {
-    background-color: #f0f4ff !important;
-    border-left: 4px solid #c3a0db !important;
-    color: #c3a0db !important;
-    padding: 12px 15px !important;
-    border-radius: 12px !important;
-    align-self: flex-start !important;
-    margin-bottom: 20px !important;
-    font-style: italic !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-}
-
-.typing-indicator {
-    display: inline-flex !important;
-    align-items: center !important;
-}
-
-.typing-dot {
-    width: 8px !important;
-    height: 8px !important;
-    background-color: #c3a0db !important;
-    border-radius: 50% !important;
-    margin: 0 2px !important;
-    animation: typing 1.4s infinite !important;
-}
-
-.typing-dot:nth-child(2) {
-    animation-delay: 0.2s !important;
-}
-
-.typing-dot:nth-child(3) {
-    animation-delay: 0.4s !important;
 }
 
 .agent-section {

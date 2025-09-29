@@ -84,16 +84,6 @@
                             </div>
                         </div>
 
-                        <!-- 思考状态 -->
-                        <div v-if="msg.type === 'thinking'" class="thinking-content">
-                            <span>处理中</span>
-                            <div class="typing-indicator">
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                                <div class="typing-dot"></div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -106,7 +96,9 @@
 
         <div class="input-container">
             <input type="text" class="input-field" v-model="userInput" placeholder="输入您的问题..." autocomplete="off"
-                @keypress.enter="handleSendMessage" @focus="handleInputFocus">
+                :disabled="!hasSelectedTheme || !hasSelectedDoctor"
+            @keypress.enter="handleSendMessage"
+            @focus="handleInputFocus">
             <el-button class="send-button" @click="handleSendMessage" icon="Top"></el-button>
         </div>
 
@@ -139,6 +131,8 @@ import DoctorSelector from '@/components/DoctorSelector.vue';
 import { ElMessageBox } from 'element-plus';
 
 
+const hasSelectedTheme = ref(false);
+const hasSelectedDoctor = ref(false);
 const formOptions = ref([]);
 const fetchTrainingThemes = async () => {
     try {
@@ -267,6 +261,8 @@ const handleFormSubmit = (selectedData, msg) => {
     nextTick(() => {
         messagesArriveAtBottom();
     });
+    // ✅ 标记已选择主题
+    hasSelectedTheme.value = true;
 };
 
 const insertDoctorRecommendation = async () => {
@@ -355,7 +351,8 @@ const handleDoctorSelect = (selectedDoctor, msg) => {
         type: 'user',
         content: `选择了 ${selectedDoctor.name} 医生。`
     });
-
+    // ✅ 标记已选择医生
+    hasSelectedDoctor.value = true;
 };
 
 
@@ -534,11 +531,62 @@ const normalizeRoleToType = (role) => {
     return (String(role || '').toLowerCase() === 'user') ? 'user' : 'ai';
 };
 
-const mapMessagesToUI = (rows) => rows.map(message => ({
-    type: normalizeRoleToType(message.role),
-    content: message.content,
-    createdAt: new Date(message.createdAt).toLocaleString()
-}));
+const mapMessagesToUI = (rows) => {
+    return rows.map(message => {
+        const type = normalizeRoleToType(message.role);
+        const content = message.content || '';
+
+        // 判断是否是雷达图消息：尝试提取 JSON 并识别结构
+        const jsonStr = extractCompleteJson(content);
+        if (jsonStr) {
+            try {
+                const parsed = JSON.parse(jsonStr);
+
+                // 多种可能结构判断是否为雷达图数据
+                let evaluation = null;
+
+                if (parsed.radar?.data?.evaluation && Array.isArray(parsed.radar.data.evaluation)) {
+                    evaluation = parsed.radar.data.evaluation;
+                } else if (parsed.data?.evaluation && Array.isArray(parsed.data.evaluation)) {
+                    evaluation = parsed.data.evaluation;
+                } else if (Array.isArray(parsed) && parsed.length > 0) {
+                    evaluation = parsed;
+                } else if (parsed.evaluation && Array.isArray(parsed.evaluation)) {
+                    evaluation = parsed.evaluation;
+                }
+
+                if (evaluation) {
+                    const dimensionData = evaluation.map(item => ({
+                        name: item.item || item.name || '未知维度',
+                        score: Number(item.score) || 0,
+                        suggestion: item.suggestion || '暂无建议'
+                    }));
+
+                    const total = dimensionData.reduce((sum, item) => sum + item.score, 0);
+                    const averageScore = Number((total / dimensionData.length).toFixed(1));
+
+                    return {
+                        type,
+                        chartType: 'radar',
+                        chartData: {
+                            dimensionData,
+                            averageScore
+                        },
+                        content: "健康雷达图分析结果"
+                    };
+                }
+            } catch (e) {
+                console.warn("解析历史消息中的雷达图JSON失败", e);
+            }
+        }
+
+        // 普通消息
+        return {
+            type,
+            content
+        };
+    });
+};
 
 const sessionStatus = ref('');
 // ====== 获取会话消息（首次 / 切换）======
@@ -691,8 +739,7 @@ const addThinkingIndicator = () => {
     messages.value.push({
         id: indicatorId,
         type: 'ai',
-        content: '思考中',
-        isThinking: true // 标记为“思考中”状态，用于 CSS 区分
+        isThinking: true
     });
     messagesArriveAtBottom();
     return indicatorId;
@@ -865,7 +912,7 @@ ws.onmessage = (event) => {
                     console.warn("解析 agent 数据失败", e);
                 }
                 break;
-                
+
 
             case "stream":
                 const streamContent = data.data?.content;
@@ -886,7 +933,6 @@ ws.onmessage = (event) => {
                         if (currentAgentId.value && !hasRolledBackPreRadText) {
                             const agentMsg = messages.value.find(m => m.id === currentAgentId.value);
                             if (agentMsg) {
-                                console.log('🗑️ 回滚并清除之前的回答内容:', agentMsg.finalAnswer);
                                 agentMsg.finalAnswer = '';
                             }
                             if (currentThinkingId) {
@@ -896,7 +942,6 @@ ws.onmessage = (event) => {
                             currentThinkingId = addThinkingIndicator();
                             hasRolledBackPreRadText = true;
                         }
-                        console.log('✅ 开始接收雷达图数据流...');
                     }
                     // 即使是 rad，也要拼接原始 streamContent
                     concatenatedStreamContent.value += streamContent;
@@ -919,7 +964,6 @@ ws.onmessage = (event) => {
                 break;
 
             case "completed":
-                console.log("✅ 会话完成，准备解析雷达图数据...");
 
                 if (currentThinkingId) {
                     removeThinkingIndicator(currentThinkingId);
@@ -935,7 +979,6 @@ ws.onmessage = (event) => {
                             throw new Error('无法从拼接内容中提取出任何合法的 JSON 对象');
                         }
 
-                        console.log("📦 提取出的 JSON 字符串:\n", jsonStr);
 
                         // ✅ 解析 JSON
                         const parsedData = JSON.parse(jsonStr);
@@ -978,9 +1021,6 @@ ws.onmessage = (event) => {
                         // ✅ 计算平均分
                         const total = dimensionData.reduce((sum, item) => sum + item.score, 0);
                         const averageScore = Number((total / dimensionData.length).toFixed(1));
-
-                        console.log("📊 解析成功，维度数据:", dimensionData);
-                        console.log("📈 平均分:", averageScore);
 
                         // ✅ 添加最终提示语
                         if (currentAgentId.value) {
@@ -1079,7 +1119,6 @@ onUnmounted(() => {
 });
 
 </script>
-
 <style scoped>
 * {
     margin: 0;
@@ -1315,42 +1354,6 @@ body {
     border-bottom-left-radius: 4px;
 }
 
-.thinking-content {
-    background-color: #f0f4ff !important;
-    border-left: 4px solid #c3a0db !important;
-    color: #c3a0db !important;
-    padding: 12px 15px !important;
-    border-radius: 12px !important;
-    align-self: flex-start !important;
-    margin-bottom: 20px !important;
-    font-style: italic !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-}
-
-.typing-indicator {
-    display: inline-flex !important;
-    align-items: center !important;
-}
-
-.typing-dot {
-    width: 8px !important;
-    height: 8px !important;
-    background-color: #c3a0db !important;
-    border-radius: 50% !important;
-    margin: 0 2px !important;
-    animation: typing 1.4s infinite !important;
-}
-
-.typing-dot:nth-child(2) {
-    animation-delay: 0.2s !important;
-}
-
-.typing-dot:nth-child(3) {
-    animation-delay: 0.4s !important;
-}
-
 .agent-section {
     margin-top: 15px;
     padding-top: 15px;
@@ -1505,7 +1508,12 @@ body {
     border-color: #6d79a0;
     box-shadow: 0 0 0 2px rgba(75, 108, 183, 0.2);
 }
-
+.input-field:disabled {
+    background-color: #f5f5f5;
+    color: #aaa;
+    cursor: not-allowed;
+    border-color: #ddd;
+}
 /* 思考中气泡样式 */
 .thinking-bubble {
     display: flex;

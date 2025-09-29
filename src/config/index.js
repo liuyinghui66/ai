@@ -1,8 +1,8 @@
 export default {
   // API 基础地址
-  apiBaseUrl: "http://10.52.129.211:8041",
+  apiBaseUrl: "http://10.52.129.134:8041",
   // WebSocket 连接地址
-  wsBaseUrl: "ws://10.52.129.211:8041/ws",
+  wsBaseUrl: "ws://10.52.129.134:8041/ws",
   loginApi: "/api/user/login",
   conversationWs: "/conversation",
   meetingArrgWs: "/meetingArrg",
