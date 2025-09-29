@@ -48,6 +48,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login } from '@/api/login'
+import { setAuthToken } from '@/router'
 
 const router = useRouter()
 
@@ -73,89 +74,49 @@ const togglePasswordVisibility = () => {
 
 // 登录处理函数
 const handleLogin = async () => {
-    if (isSubmitting.value) return
-    isSubmitting.value = true
+  if (isSubmitting.value) return;
+  isSubmitting.value = true;
 
-    try {
-        // 只传账号密码
-        const res = await login({
-            account: loginForm.account,
-            password: loginForm.password
-        })
+  try {
+    const res = await login({
+      account: loginForm.account,
+      password: loginForm.password
+    });
 
-        if (res.code === 200) {
-            console.log('登录成功, token:', res.data.access_token)
+    if (res.code === 200) {
+      console.log('登录成功, token:', res.data.access_token);
 
-            // 从后端响应中提取数据
-            const { access_token, roles, name, user_id } = res.data
+      const { access_token, roles, name, user_id } = res.data;
 
-            // 计算过期时间
-            const expireTime = new Date().getTime() + (rememberMe.value ? 5 * 24 * 60 * 60 * 1000 : 60 * 60 * 1000)
-            const tokenInfo = {
-                value: access_token,
-                expire: expireTime
-            }
+      const expireTime = Date.now() + (rememberMe.value ? 5 * 24 * 3600 * 1000 : 3600 * 1000);
+      const tokenInfo = {
+        value: access_token,
+        expire: expireTime
+      };
 
-            // 存储必要信息
-            localStorage.setItem('access_token', JSON.stringify(tokenInfo))
-            localStorage.setItem('roles', JSON.stringify(roles))
-            localStorage.setItem('username', name)
-            localStorage.setItem('userId', user_id)
+      //使用统一方法设置 token（同步内存 + localStorage）
+      setAuthToken(tokenInfo);
 
-            //  跳转
-            router.push('/home')
-        } else if (res.code === 403) {
-            alert(res.message || '账号或密码错误')
-        } else {
-            alert(res.message || '登录失败')
-        }
-    } catch (error) {
-        console.error('请求出错', error)
-        alert('网络错误，请稍后重试')
-    } finally {
-        isSubmitting.value = false
+      // 存储其他信息
+      localStorage.setItem('roles', JSON.stringify(roles));
+      localStorage.setItem('username', name);
+      localStorage.setItem('userId', String(user_id));
+
+      await router.push('/home');
+
+    } else if (res.code === 403) {
+      alert(res.message || '账号或密码错误');
+    } else {
+      alert(res.message || '登录失败');
     }
-}
+  } catch (error) {
+    console.error('请求出错', error);
+    alert('网络错误，请稍后重试');
+  } finally {
+    isSubmitting.value = false;
+  }
+};
 
-
-// const handleLogin = async () => {
-//     if (isSubmitting.value) return
-//     isSubmitting.value = true
-//     try {
-//         const res = await login({
-//             account: loginForm.account,
-//             password: loginForm.password,
-//             name: loginForm.name,
-//             access_token: loginForm.access_token,
-//             user_id: loginForm.user_id,
-//             rememberMe: rememberMe.value
-//         })
-//         if (res.code === 200) {
-//             console.log('登录成功, token:', res)   
-//             // 计算 token 过期时间
-//             const expireTime = new Date().getTime() + (rememberMe.value ? 5 * 24 * 60 * 60 * 1000 : 60 * 60 * 1000)
-//             const tokenInfo = {
-//                 value: res.data.access_token,
-//                 expire: expireTime
-//             }
-//             localStorage.setItem('access_token', JSON.stringify(tokenInfo))
-//             localStorage.setItem('roles', JSON.stringify(res.data.roles))
-//             localStorage.setItem('username', res.data.name)
-//             localStorage.setItem('userId', res.data.user_id)
-//             console.log('user_id', res.data.user_id)
-//             router.push('/home')
-//         } else if (res.code === 403) {
-//             router.push('/error')
-//         } else {
-//             alert(res.message || '未知错误')
-//         }
-//     } catch (error) {
-//         console.error('请求出错', error)
-//         alert('网络错误，请稍后重试')
-//     } finally {
-//         isSubmitting.value = false
-//     }
-// }
 
 // 忘记密码处理
 const handleForgotPassword = () => {

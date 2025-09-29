@@ -7,8 +7,7 @@ import Work from "../views/Work.vue";
 import Management from "../views/Management.vue";
 import Customer from "../views/Customer.vue";
 import Error from "../views/Error.vue";
-import MeetingDetailView from '../views/MeetingDetailView.vue'
-
+import MeetingDetailView from '../views/MeetingDetailView.vue';
 
 const routes = [
   {
@@ -23,7 +22,6 @@ const routes = [
     component: Error,
     meta: { requiresAuth: true },
   },
-
   {
     path: "/home",
     component: HomePage,
@@ -56,7 +54,7 @@ const routes = [
   },
   {
     path: "/",
-    redirect: "login",
+    redirect: "/login", // 统一写法，建议用完整路径
   },
 ];
 
@@ -65,31 +63,75 @@ const router = createRouter({
   routes: routes,
 });
 
+// 全局变量：内存中缓存 token（避免 localStorage 写入延迟）
+let inMemoryToken = null;
+
+/**
+ * 路由守卫：检查登录状态
+ * 优先检查内存，再检查 localStorage
+ */
 router.beforeEach((to, from, next) => {
-  if (to.meta.requiresAuth) {
+  let hasValidToken = false;
+  // 1️⃣ 先检查内存中的 token（最快，避免 localStorage 延迟）
+  if (inMemoryToken) {
+    hasValidToken = true;
+  } else {
     const tokenStr = localStorage.getItem("access_token");
     if (tokenStr) {
       try {
         const tokenInfo = JSON.parse(tokenStr);
-        if (tokenInfo.expire && new Date().getTime() <= tokenInfo.expire) {
-          next(); // 有有效 token
+        const currentTime = new Date().getTime();
+
+        if (tokenInfo.expire && currentTime <= tokenInfo.expire) {
+          hasValidToken = true;
+          // 同步到内存，提升下次访问速度
+          inMemoryToken = tokenInfo.value;
         } else {
-          next("/login"); // token 无效，跳登录页
+          console.warn('❌ token 已过期，清除');
+          localStorage.removeItem("access_token");
         }
       } catch (error) {
+        console.error('❌ 解析 token 失败', error);
         localStorage.removeItem("access_token");
-        next("/login");
       }
     } else {
-      next("/login"); // 没 token，跳登录页
+      console.log('🔍 未找到 token');
+    }
+  }
+
+  if (to.meta.requiresAuth) {
+    if (hasValidToken) {
+      next(); // ✅ 放行
+    } else {
+      console.log('🚫 无有效 token，跳转到 /login');
+      next("/login");
     }
   } else {
-    next(); // 不需要登录的页面，直接放行
+    next(); // 不需要认证的页面直接放行
   }
 });
 
-export default router;
+/**
+ * 导出设置 token 的方法，供 login 时调用
+ * @param {Object} tokenInfo - { value, expire }
+ */
+export const setAuthToken = (tokenInfo) => {
+  if (tokenInfo && tokenInfo.value) {
+    inMemoryToken = tokenInfo.value;
+    localStorage.setItem("access_token", JSON.stringify(tokenInfo));
+  }
+};
 
+/**
+ * 导出清除 token 方法
+ */
+export const clearAuthToken = () => {
+  inMemoryToken = null;
+  localStorage.removeItem("access_token");
+  console.log('🔓 Token 已清除');
+};
+
+export default router;
 
 
 
