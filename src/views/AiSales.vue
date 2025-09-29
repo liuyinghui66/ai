@@ -1,319 +1,1083 @@
 <template>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <div class="container">
         <div class="header">
-            <div class="logo">
-                <i class="fas fa-robot"></i>
-            </div>
-            <h1>AI销售助手</h1>
-            <p>智能推荐药品、提供专业话术</p>
+            <el-icon :size="34" class="his-icon" @click="toggleHistoryPanel">
+                <ChatLineRound />
+            </el-icon>
+            <div class="header-title">虚拟医生</div>
+            <el-icon :size="34" class="entry-icon" @click="handlePlusClick">
+                <Plus />
+            </el-icon>
         </div>
 
-        <div class="chat-container" id="chatContainer">
-            <!-- 静态欢迎消息 -->
-            <div class="message ai-message">
-                <div class="message-info">
-                    <i class="fas fa-robot"></i> AI助手
-                </div>
-                您好！AI销售助手小凯，请您开始提问。
-                <div class="timestamp">现在</div>
-            </div>
-
-            <!-- 动态消息通过v-for渲染 -->
-            <div v-for="(msg, index) in messages" :key="index" :class="['message', msg.type + '-message']">
-                <div class="message-info">
-                    <i :class="msg.icon"></i> {{ msg.sender }}
+        <div class="chat-container" id="chatContainer" ref="chatRef">
+            <div v-for="(msg, index) in messages" :key="index" :class="[
+                'message-item',
+                msg.type === 'user' ? 'user-message-item' : 'ai-message-item'
+            ]">
+                <div v-if="msg.type === 'agent' || msg.type === 'ai'" class="avatar ai-avatar">
+                    <img src="@/assets/ai.jpg" alt="AI">
                 </div>
 
-                <!-- 普通消息内容 -->
-                <div v-if="msg.type !== 'agent' && msg.type !== 'thinking'">
-                    {{ msg.content }}
-                </div>
-
-                <!-- Agent消息内容 -->
-                <div v-if="msg.type === 'agent'">
-                    <div v-for="(step, stepIndex) in msg.steps" :key="stepIndex" class="agent-step">
-                        <div class="agent-section" v-if="step.type === 'thinking'">
-                            <div class="agent-section-title">
-                                <i class="fas fa-brain"></i> 思考步骤
-                            </div>
-                            <div class="reasoning" v-html="step.content"></div>
-                        </div>
-
-                        <div class="agent-section" v-if="step.type === 'tool_call'">
-                            <div class="agent-section-title">
-                                <i class="fas fa-tools"></i> 工具调用
-                            </div>
-                            <div class="tool-call" v-html="step.content"></div>
-                        </div>
-
-                        <div class="agent-section" v-if="step.type === 'tool_response'">
-                            <div class="agent-section-title">
-                                <i class="fas fa-database"></i> 工具响应
-                            </div>
-                            <div class="tool-response" v-html="step.content"></div>
+                <!-- 消息内容 -->
+                <div :class="['message', msg.type + '-message']">
+                    <div v-if="msg.isThinking" class="thinking-bubble">
+                        {{ msg.content }}
+                        <div class="typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
                         </div>
                     </div>
 
-                    <!-- 最终回答 -->
-                    <div v-if="msg.finalAnswer" class="final-answer">
-                        <div class="final-title">
-                            <i class="fas fa-check-circle"></i> 回答
+                    <div v-else>
+                        <!-- 处理雷达图消息 -->
+                        <div v-if="msg.chartType === 'radar'">
+                            <RadarChart :dimension-data="msg.chartData.dimensionData"
+                                :average-score="msg.chartData.averageScore" />
                         </div>
-                        <div class="final-msg">{{ msg.finalAnswer }}</div>
+                        <!-- ✅ 新增：使用组件渲染表单 -->
+                        <div v-else-if="msg.contentType === 'form'" class="message-content">
+                            <SuggestionForm :options="msg.form.options" :title="msg.form.title"
+                                @submit="handleFormSubmit($event, msg)" />
+                        </div>
+
+                        <div v-else-if="msg.contentType === 'doctor'" class="message-content">
+                            <DoctorSelector :doctors="msg.doctor.doctors" :title="msg.doctor.title"
+                                @select="handleDoctorSelect($event, msg)" />
+
+                        </div>
+
+                        <!-- 处理普通消息 -->
+                        <div v-else v-if="msg.content" v-html="msg.content"></div>
+
+                        <div class="agent-container" v-if="msg.type === 'agent'">
+                            <div v-for="(step, stepIndex) in msg.steps" :key="stepIndex" class="agent-step">
+                                <div class="agent-section" v-if="step.type === 'thinking'">
+                                    <div class="agent-section-title">
+                                        <el-icon>
+                                            <Check />
+                                        </el-icon> 思考步骤
+                                    </div>
+                                    <div class="reasoning" v-html="step.content"></div>
+                                </div>
+                                <div class="agent-section" v-if="step.type === 'tool_call'">
+                                    <div class="agent-section-title">
+                                        <el-icon>
+                                            <Check />
+                                        </el-icon> 工具调用
+                                    </div>
+                                    <div class="tool-call" v-html="step.content"></div>
+                                </div>
+                                <div class="agent-section" v-if="step.type === 'tool_response'">
+                                    <div class="agent-section-title">
+                                        <el-icon>
+                                            <Check />
+                                        </el-icon> 工具响应
+                                    </div>
+                                    <div class="tool-response" v-html="step.content"></div>
+                                </div>
+                            </div>
+
+                            <div v-if="msg.finalAnswer">
+                                <div class="final-msg" v-html="msg.finalAnswer"></div>
+                            </div>
+                        </div>
+
+                        <!-- 思考状态 -->
+                        <div v-if="msg.type === 'thinking'" class="thinking-content">
+                            <span>处理中</span>
+                            <div class="typing-indicator">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- 思考状态指示器 -->
-                <div v-if="msg.type === 'thinking'" class="thinking-content">
-                    <span>处理中</span>
-                    <div class="typing-indicator">
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                        <div class="typing-dot"></div>
-                    </div>
+                <!-- 用户头像 -->
+                <div v-if="msg.type === 'user'" class="avatar user-avatar">
+                    <img src="@/assets/user.jpg" alt="User">
                 </div>
-
-                <div class="timestamp">{{ msg.timestamp }}</div>
             </div>
         </div>
 
         <div class="input-container">
             <input type="text" class="input-field" v-model="userInput" placeholder="输入您的问题..." autocomplete="off"
-                @keypress.enter="handleSendMessage">
-            <button class="send-button" @click="handleSendMessage" :disabled="isSending">
-                <i class="fas fa-paper-plane"></i>
-            </button>
+                @keypress.enter="handleSendMessage" @focus="handleInputFocus">
+            <el-button class="send-button" @click="handleSendMessage" icon="Top"></el-button>
+        </div>
+
+        <!-- 历史对话栏 -->
+        <div class="history-panel" :class="{ 'active': showHistoryPanel }">
+            <h2 style="color: #95a7f7">历史对话</h2>
+            <div v-for="(group, index) in groupedHistorySessions" :key="index" class="history-group">
+                <h3>{{ group.date }}</h3>
+                <div v-for="session in group.sessions" :key="session.sessionId" class="history-item"
+                    @click="fetchSessionMessages(session.sessionId)">
+                    <p>{{ session.title }} <span class="session-date">{{ session.startedAt }}</span></p>
+                </div>
+            </div>
+            <div v-if="historyLoading" class="history-loading">加载中..</div>
+            <div v-else-if="!historyHasMore && historySessions.length > 0" class="history-end">没有更多了</div>
+            <div ref="historySentinel" class="history-sentinel" style="height: 1px;"></div>
         </div>
     </div>
+    <BottomTab />
 </template>
 
-<script>
-export default {
-    name: 'AiSales',
-    data() {
-        return {
-            messages: [],
-            userInput: '',
-            isSending: false,
-            messageIdCounter: 0
-        }
-    },
+<script setup>
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
+import { Check, ChatLineRound, Plus, User } from '@element-plus/icons-vue';
+import config from "@/config";
+import BottomTab from '../components/BottomTab.vue';
+import RadarChart from '../components/RadarChart.vue';
+import SuggestionForm from '@/components/SuggestionForm.vue';
+import DoctorSelector from '@/components/DoctorSelector.vue';
+import { ElMessageBox } from 'element-plus';
 
-    mounted() {
-        // 初始聚焦输入框
-        this.$nextTick(() => {
-            const inputField = document.querySelector('.input-field');
-            if (inputField) {
-                inputField.focus();
-            }
+
+const formOptions = ref([]);
+const fetchTrainingThemes = async () => {
+    try {
+        const url = `${config.apiBaseUrl}${config.getAllThemes}`;
+
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
         });
-    },
 
-    methods: {
-        updated() {
-            const container = document.getElementById('chatContainer');
-            console.log(container)
-            container.scrollTop = container.scrollHeight;
-        },
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
 
-        // 添加用户消息
-        addUserMessage(message) {
-            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            this.messages.push({
-                id: this.messageIdCounter++,
-                type: 'user',
-                sender: '您',
-                icon: 'fas fa-user',
-                content: message,
-                timestamp: timestamp
-            });
-        },
-
-        // 添加AI消息
-        addAIMessage(message) {
-            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            this.messages.push({
-                id: this.messageIdCounter++,
-                type: 'ai',
-                sender: 'AI助手',
-                icon: 'fas fa-robot',
-                content: message,
-                timestamp: timestamp
-            });
-        },
-
-        // 添加Agent消息容器
-        createAgentMessageContainer() {
-            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            const agentMessage = {
-                id: this.messageIdCounter++,
-                type: 'agent',
-                sender: '小凯',
-                icon: '',
-                steps: [],
-                finalAnswer: '',
-                timestamp: timestamp
-            };
-
-            this.messages.push(agentMessage);
-            return agentMessage.id;
-        },
-
-        // 添加Agent步骤
-        addAgentStep(agentId, type, content) {
-            const agentMessage = this.messages.find(msg => msg.id === agentId);
-            if (agentMessage) {
-                agentMessage.steps.push({
-                    type: type,
-                    content: content
-                });
+        const backendData = await response.json();
+        // 判断是对象还是数组
+        let themes = [];
+        if (Array.isArray(backendData)) {
+            // 如果是数组，直接处理
+            themes = backendData.filter(theme => theme && theme.id && theme.name).map(theme => ({
+                id: theme.id,
+                title: theme.name,
+                json_content: theme.json_content
+            }));
+        } else if (typeof backendData === 'object' && backendData !== null) {
+            // 如果是单个对象，转成数组
+            const theme = backendData;
+            if (theme.id && theme.name) {
+                themes = [{ id: theme.id, title: theme.name }];
             }
-        },
+        }
 
-        // 添加最终回答
-        addFinalAnswer(agentId, message, error = false) {
-            if (!message) {
-                return
+        if (themes.length === 0) {
+            console.warn("没有有效的培训主题数据");
+            return false;
+        }
+
+        // 更新 formOptions
+        formOptions.value = themes;
+        return true;
+
+    } catch (error) {
+        console.error('获取培训主题失败:', error);
+        return false;
+    }
+};
+const insertSuggestionForm = async () => {
+    const success = await fetchTrainingThemes();
+
+    if (!success || formOptions.value.length === 0) {
+        messages.value.push({
+            type: 'ai',
+            content: '暂无可用的培训主题。'
+        });
+        nextTick(() => messagesArriveAtBottom());
+        return;
+    }
+
+    // ✅ 使用 formOptions.value 作为 options
+    messages.value.push({
+        id: 'form_' + Date.now(),
+        type: 'ai',
+        contentType: 'form',
+        form: {
+            options: formOptions.value,
+            title: '请选择培训主题'
+        }
+    });
+
+    nextTick(() => messagesArriveAtBottom());
+};
+const handleFormSubmit = (selectedData, msg) => {
+
+    if (!selectedData || !selectedData.id) {
+        console.warn("无效的选择", selectedData);
+        return;
+    }
+
+
+    messages.value = messages.value.filter(m =>
+        !(m.type === 'user' && m.content.startsWith('选择了：'))
+    );
+
+    try {
+        const payload = {
+            type: "form_submit",
+            data: {
+                theme_id: selectedData.id,
+                theme_title: selectedData.title,
+                session_id: currentConversationId.value,
+                json_content: selectedData.json_content
             }
-            const agentMessage = this.messages.find(msg => msg.id === agentId);
-            if (agentMessage) {
-                if (error) {
-                    agentMessage.finalAnswer = '请求处理失败，请检查网络: ' + message;
-                } else {
-                    agentMessage.finalAnswer = agentMessage.finalAnswer + message;
+        };
+
+        if (currentWebSocket && currentWebSocket.readyState === WebSocket.OPEN) {
+            currentWebSocket.send(JSON.stringify(payload));
+        } else {
+            console.error("WebSocket 未连接");
+            messages.value.push({
+                type: 'system',
+                content: '网络连接异常，无法提交。'
+            });
+        }
+
+        // ✅ 插入新的选择
+        messages.value.push({
+            type: 'user',
+            content: `选择了：${selectedData.title}`
+        });
+
+        // ✅ 调用医生推荐（异步）
+        nextTick(() => {
+            insertDoctorRecommendation();
+        });
+
+    } catch (e) {
+        console.error("提交表单失败", e);
+        messages.value.push({
+            type: 'system',
+            content: '提交失败，请检查网络。'
+        });
+    }
+
+    nextTick(() => {
+        messagesArriveAtBottom();
+    });
+};
+
+const insertDoctorRecommendation = async () => {
+    try {
+        // 用户ID
+        const userId = localStorage.getItem('userId');
+        if (!userId) {
+            console.error("用户ID未找到，请先登录");
+            return;
+        }
+
+
+        const url = `${config.apiBaseUrl}${config.getHcpByUserId}`
+            .replace('{user_id}', userId);
+
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const backendDoctors = await response.json();
+
+        // 处理返回数据
+        const formattedDoctors = backendDoctors.map(doctor => ({
+            id: doctor.id,
+            name: doctor.name,
+            position: doctor.position,
+            hospital: doctor.hospital,
+            hospitalLevel: doctor.hospitalLevel,
+            department: doctor.department,
+            specialty: `${doctor.major}（擅长${doctor.style}）`,
+            gender: doctor.gender,
+            age: doctor.age,
+            phone: doctor.phone,
+            style: doctor.style,
+            avatar: doctor.avatar ? (config.apiBaseUrl + doctor.avatar) : null
+        }));
+
+        messages.value.push({
+            id: 'doctor_' + Date.now(),
+            type: 'ai',
+            contentType: 'doctor',
+            doctor: { doctors: formattedDoctors }
+        });
+
+        nextTick(() => {
+            messagesArriveAtBottom();
+        });
+
+    } catch (error) {
+        console.error('获取医生列表失败:', error);
+
+        messages.value.push({
+            type: 'ai',
+            content: '抱歉，暂时无法加载医生信息，请稍后再试。'
+        });
+
+        nextTick(() => {
+            messagesArriveAtBottom();
+        });
+    }
+};
+const handleDoctorSelect = (selectedDoctor, msg) => {
+
+    if (currentWebSocket && currentWebSocket.readyState === WebSocket.OPEN) {
+        currentWebSocket.send(
+            JSON.stringify({
+                type: "form_submit",
+                data: {
+                    doctor_id: selectedDoctor.id,
+                    doctor_name: selectedDoctor.name,
+                    session_id: currentConversationId.value
                 }
+            })
+        );
+    }
+
+    // ✅ UI 反馈
+    messages.value.push({
+        type: 'user',
+        content: `选择了 ${selectedDoctor.name} 医生。`
+    });
+
+};
+
+
+let currentThinkingId = null;
+const messages = ref([]);
+const handlePlusClick = () => {
+    ElMessageBox.confirm(
+        '是否开启新对话？',
+        '确认',
+        {
+            confirmButtonText: '是',
+            cancelButtonText: '否',
+            type: 'warning',
+        }
+    ).then(() => {
+        window.location.reload();
+    }).catch(() => {
+
+    });
+};
+
+const username = ref('');
+const showHistoryPanel = ref(false);
+const historySessions = ref([]); // 存储历史对话记录
+const currentConversationId = ref('');
+const currentAgentId = ref('');
+const chatRef = ref(null);
+const groupedHistorySessions = computed(() => {
+    const groups = {};
+    historySessions.value.forEach((session) => {
+        const date = new Date(session.startedAt).toLocaleDateString();
+        if (!groups[date]) {
+            groups[date] = { date, sessions: [] };
+        }
+        groups[date].sessions.push(session);
+    });
+    return Object.values(groups);
+});
+
+
+// ====== 新增：历史会话分页状态 ======
+const historyPage = ref(1);
+const historyPageSize = 10;
+const historyHasMore = ref(true);
+const historyLoading = ref(false);
+const historySentinel = ref(null);
+let historyObserver = null;
+
+// ====== 新增：历史消息分页状态 ======
+const activeSessionId = ref('');   // 当前查看的会话
+const messagesPage = ref(1);       // 1 表示“最新一页”
+const messagesPageSize = 20;
+const messagesHasMore = ref(true); // 是否还有更早消息
+const messagesLoading = ref(false);
+
+const scrollToBottom = () => {
+    nextTick(() => {
+        if (chatRef.value) {
+            chatRef.value.scrollTop = chatRef.value.scrollHeight;
+        }
+    });
+};
+
+onMounted(() => {
+    // 获取用户名
+    const storedUsername = localStorage.getItem('username');
+    if (storedUsername) {
+        username.value = storedUsername;
+    }
+});
+
+const userInput = ref('');
+const isSending = ref(false);
+let messageId = 0;
+let currentWebSocket = null; // 保存当前WebSocket连接
+let heartbeatInterval = null; // 用于存储心跳定时器
+
+// 切换历史对话栏显示
+const toggleHistoryPanel = async () => {
+    showHistoryPanel.value = !showHistoryPanel.value;
+    if (showHistoryPanel.value) {
+        // 打开时重置分页并加载第一页
+        historyPage.value = 1;
+        historyHasMore.value = true;
+        await fetchHistorySessions(1, false);
+        await nextTick();
+        // 设置触底加载
+        setupHistoryObserver();
+    } else {
+        teardownHistoryObserver();
+    }
+};
+
+// 点击外部隐藏历史栏的处理函数
+const handleClickOutside = (e) => {
+    if (showHistoryPanel.value) {
+        const windowWidth = window.innerWidth;
+        const rightAreaStartX = windowWidth * 2 / 3;
+        const clickX = e.clientX;
+        if (clickX > rightAreaStartX) {
+            showHistoryPanel.value = false;
+            teardownHistoryObserver();
+        }
+    }
+};
+
+onMounted(() => {
+    document.addEventListener('click', handleClickOutside);
+    onUnmounted(() => {
+        document.removeEventListener('click', handleClickOutside);
+    });
+});
+
+// ====== 历史会话：分页拉取（支持 append 追加）======
+const fetchHistorySessions = async (page = 1, append = false) => {
+    if (historyLoading.value) return;
+    if (!historyHasMore.value && append) return;
+    historyLoading.value = true;
+    try {
+        const token = JSON.parse(localStorage.getItem('access_token'));
+        const userId = localStorage.getItem('userId'); // 获取用户ID
+        const response = await fetch(
+            `${config.apiBaseUrl}${config.sessionsApi}?userId=${userId}&page=${page}&pageSize=${historyPageSize}`,
+            { headers: { 'Authorization': `Bearer ${token.value}` } }
+        );
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        const mapped = data.map(session => ({
+            sessionId: String(session.sessionId),
+            title: session.title ? (session.title.length > 20 ? session.title.slice(0, 20) + '...' : session.title) : '',
+            startedAt: new Date(session.startedAt).toLocaleString()
+        }));
+
+        if (append) {
+            historySessions.value.push(...mapped);
+            if (mapped.length > 0) historyPage.value = page;
+        } else {
+            historySessions.value = mapped;
+            historyPage.value = 1;
+        }
+
+        // 判断是否还有下一页
+        historyHasMore.value = mapped.length === historyPageSize;
+    } catch (e) {
+        console.error('历史对话加载失败', e);
+        historyHasMore.value = false;
+    } finally {
+        historyLoading.value = false;
+    }
+};
+
+const setupHistoryObserver = () => {
+    teardownHistoryObserver();
+    if (!historySentinel.value) return;
+    const rootEl = document.querySelector('.history-panel');
+    historyObserver = new IntersectionObserver((entries) => {
+        const [entry] = entries;
+        if (!entry.isIntersecting) return;
+        if (!historyHasMore.value) return;
+        if (historyLoading.value) return;
+        fetchHistorySessions(historyPage.value + 1, true);
+
+    }, { root: rootEl, threshold: 0, rootMargin: '0px 0px 200px 0px ' });
+    historyObserver.observe(historySentinel.value);
+};
+
+const teardownHistoryObserver = () => {
+    if (historyObserver) {
+        historyObserver.disconnect();
+        historyObserver = null;
+    }
+};
+
+// ====== 历史消息：规范 role => type ======
+const normalizeRoleToType = (role) => {
+    return (String(role || '').toLowerCase() === 'user') ? 'user' : 'ai';
+};
+
+const mapMessagesToUI = (rows) => rows.map(message => ({
+    type: normalizeRoleToType(message.role),
+    content: message.content,
+    createdAt: new Date(message.createdAt).toLocaleString()
+}));
+
+const sessionStatus = ref('');
+// ====== 获取会话消息（首次 / 切换）======
+const fetchSessionMessages = async (sessionId) => {
+    currentConversationId.value = sessionId;
+    activeSessionId.value = String(sessionId);
+    messagesPage.value = 1;           // 最新一页
+    messagesHasMore.value = true;
+    messagesLoading.value = true;
+
+    try {
+        const token = JSON.parse(localStorage.getItem('access_token'));
+        const response = await fetch(
+            `${config.apiBaseUrl}${config.messagesApi}?sessionId=${activeSessionId.value}&page=1&pageSize=${messagesPageSize}`,
+            { headers: { 'Authorization': `Bearer ${token.value}` } }
+        );
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const data = await response.json();
+
+        const pageData = mapMessagesToUI(data.messages || []);
+        messages.value = pageData;  // 覆盖显示最新一页
+        messagesHasMore.value = pageData.length === messagesPageSize;
+        if (sessionId !== null && sessionId !== undefined) {
+            isFirstInputMessage = false;
+        };
+        sessionStatus.value = data.session_status;
+
+        // 关闭历史面板 & 滚到底部
+        showHistoryPanel.value = false;
+        teardownHistoryObserver();
+        nextTick(scrollToBottom);
+    } catch (e) {
+        console.error('历史消息加载失败', e);
+        messagesHasMore.value = false;
+    } finally {
+        messagesLoading.value = false;
+    }
+};
+
+// ====== 聊天区上拉加载更早消息（到顶触发）======
+const onChatScroll = async () => {
+    const el = chatRef.value;
+    if (!el || messagesLoading.value || !messagesHasMore.value || !activeSessionId.value) return;
+
+    // 到顶阈值 50px
+    if (el.scrollTop <= 50) {
+        messagesLoading.value = true;
+        const prevScrollHeight = el.scrollHeight;
+        const prevScrollTop = el.scrollTop;
+
+        try {
+            const nextPage = messagesPage.value + 1;
+            const token = JSON.parse(localStorage.getItem('access_token'));
+            const resp = await fetch(
+                `${config.apiBaseUrl}${config.messagesApi}?sessionId=${activeSessionId.value}&page=${nextPage}&pageSize=${messagesPageSize}`,
+                { headers: { 'Authorization': `Bearer ${token.value}` } }
+            );
+            if (!resp.ok) throw new Error(resp.statusText);
+            const data = await resp.json();
+
+            const pageData = mapMessagesToUI(data.messages || []);
+            // 前插更早消息
+            messages.value = [...pageData, ...messages.value];
+
+            messagesHasMore.value = pageData.length === messagesPageSize;
+            if (messagesHasMore.value) {
+                messagesPage.value = nextPage;
             }
-        },
 
-        // 添加思考状态指示器
-        addThinkingIndicator() {
-            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            await nextTick();
+            const newScrollHeight = el.scrollHeight;
+            // 关键：保持位置不跳
+            el.scrollTop = newScrollHeight - prevScrollHeight + prevScrollTop;
+        } catch (e) {
+            console.error('加载更早消息失败', e);
+            messagesHasMore.value = false;
+        } finally {
+            messagesLoading.value = false;
+        }
+    }
+};
 
-            this.messages.push({
-                id: this.messageIdCounter++,
-                type: 'thinking',
-                timestamp: timestamp
-            });
+// 组件挂载
+onMounted(() => {
+    fetchHistorySessions(); // 进入页面先准备好会话列表第一页
 
-            // 返回思考指示器的ID，以便后续移除
-            return this.messages[this.messages.length - 1].id;
-        },
+    nextTick(() => {
+        const inputField = document.querySelector('.input-field');
+        if (inputField) {
+            inputField.focus();
+        }
+        // 绑定聊天容器滚动监听
+        if (chatRef.value) {
+            chatRef.value.addEventListener('scroll', onChatScroll, { passive: true });
+        }
+    });
+});
 
-        // 移除思考状态指示器
-        removeThinkingIndicator(indicatorId) {
-            const index = this.messages.findIndex(msg => msg.id === indicatorId);
-            if (index !== -1) {
-                this.messages.splice(index, 1);
-            }
-        },
+// 添加用户消息
+const messagesArriveAtBottom = () => nextTick(scrollToBottom);
 
-        // 处理发送消息
-        async handleSendMessage() {
-            const message = this.userInput.trim();
-            if (!message || this.isSending) return;
+const addUserMessage = (message) => {
+    // 先 trim，判断是否为空
+    const trimmedMessage = message?.trim();
 
-            // 添加用户消息
-            this.addUserMessage(message);
+    // 如果为空，不添加
+    if (!trimmedMessage) {
+        return;
+    }
 
-            // 添加思考状态指示器
-            const thinkingId = this.addThinkingIndicator();
+    messages.value.push({
+        id: messageId++,
+        type: 'user',
+        iconComponent: User,
+        content: trimmedMessage
+    });
 
-            // 清空输入框
-            this.userInput = '';
+    messagesArriveAtBottom();
+};
 
-            // 禁用发送按钮
-            this.isSending = true;
+// 创建Agent消息容器
+const createAgentMessageContainer = () => {
+    const agentMessage = {
+        id: messageId++,
+        type: 'agent',
+        steps: [],
+        finalAnswer: ''
+    };
+    messages.value.push(agentMessage);
+    messagesArriveAtBottom();
+    return agentMessage.id;
+};
 
-            // 创建Agent消息容器
-            const agentId = this.createAgentMessageContainer();
+// 添加最终回答
+const addFinalAnswer = (agentId, message, error = false) => {
+    if (!message) return;
+    const agentMessage = messages.value.find(msg => msg.id === agentId);
+    if (agentMessage) {
+        if (error) {
+            agentMessage.finalAnswer = `请求处理失败：${message}`;
+        } else {
+            agentMessage.finalAnswer += message;
+        }
+        messagesArriveAtBottom();
+    }
+};
+// 添加思考状态指示器
+const addThinkingIndicator = () => {
+    const indicatorId = Date.now(); // 使用时间戳作为唯一 ID
+    messages.value.push({
+        id: indicatorId,
+        type: 'ai',
+        content: '思考中',
+        isThinking: true // 标记为“思考中”状态，用于 CSS 区分
+    });
+    messagesArriveAtBottom();
+    return indicatorId;
+};
+// 移除思考状态指示器
+const removeThinkingIndicator = (indicatorId) => {
+    const index = messages.value.findIndex(msg => msg.id === indicatorId);
+    if (index !== -1) {
+        messages.value.splice(index, 1);
+        messagesArriveAtBottom();
+    }
+};
 
+
+const token = JSON.parse(localStorage.getItem('access_token'));
+const tokenValue = token.value.startsWith('Bearer ') ? token.value.split(' ')[1] : token.value;
+const ws = new WebSocket(`${config.wsBaseUrl}${config.conversationWs}?token=${tokenValue}`);
+currentWebSocket = ws;
+
+
+ws.onopen = () => {
+    console.log("WebSocket connected");
+    insertSuggestionForm();
+};
+// 心跳机制
+const startHeartbeat = () => {
+    heartbeatInterval = setInterval(() => {
+        if (currentWebSocket && currentWebSocket.readyState === WebSocket.OPEN) {
+            currentWebSocket.send(JSON.stringify({ type: "ping" })); // 发送心跳消息
+        }
+    }, 30000); // 每30秒发送一次心跳
+};
+startHeartbeat();
+
+let isFirstInputMessage = true;
+const sendWebSocketMessage = (msgType, content) => {
+    try {
+        const userId = localStorage.getItem('userId');
+        const requestData = {
+            type: msgType,
+            data: {
+                [msgType = "input"]: content
+            },
+            // 只有第一次发送 input 时不携带 session_id
+            session_id: (msgType === "input" && isFirstInputMessage) ? undefined : currentConversationId.value,
+            user_id: userId
+        };
+
+        if (msgType === "input" && isFirstInputMessage) {
+            isFirstInputMessage = false;
+        }
+
+        ws.send(JSON.stringify(requestData));
+    } catch (e) {
+        console.error("处理WebSocket消息发送失败", e);
+    }
+};
+
+const handleSendMessage = () => {
+    const message = userInput.value.trim();
+    if (!message || isSending.value) return;
+
+    isSending.value = true;
+    addUserMessage(message);
+    currentThinkingId = addThinkingIndicator();
+    currentAgentId.value = createAgentMessageContainer();
+
+    try {
+        sendWebSocketMessage("input", message);
+        userInput.value = "";
+    } catch (e) {
+        console.error("发送失败", e);
+    } finally {
+        isSending.value = false;
+    }
+};
+
+
+function extractCompleteJson(str) {
+    if (!str || typeof str !== 'string') return null;
+    str = str.trim();
+    if (!str) return null;
+
+    let startIdx = -1;
+    for (let i = 0; i < str.length; i++) {
+        if (str[i] === '{' || str[i] === '[') {
+            startIdx = i;
+            break;
+        }
+    }
+    if (startIdx === -1) return null;
+
+    const openChar = str[startIdx];
+    const closeChar = openChar === '{' ? '}' : ']';
+    let stack = 0;
+    let inString = false;
+    let escape = false;
+
+    for (let i = startIdx; i < str.length; i++) {
+        const char = str[i];
+
+        // 处理转义字符
+        if (escape) {
+            escape = false;
+            continue;
+        }
+        if (char === '\\') {
+            escape = true;
+            continue;
+        }
+
+        // 字符串边界处理
+        if (char === '"') {
+            inString = !inString;
+            continue;
+        }
+        if (inString) continue;
+
+        // 括号层级
+        if (char === openChar) stack++;
+        if (char === closeChar) stack--;
+
+        // 当括号平衡时尝试解析
+        if (stack === 0) {
+            const jsonStr = str.slice(startIdx, i + 1);
             try {
-                this.updated()
-                // POST 请求实现
-                const response = await fetch('http://81.70.19.118:8085/chat/stream', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        'input': {
-                            'input': message
-                        }
-                    }),
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                // 移除思考状态指示器
-                this.removeThinkingIndicator(thinkingId);
-
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder();
-                let result = '';
-
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-
-                    const chunk = decoder.decode(value, { stream: true });
-                    result += chunk;
-
-                    // 按行解析数据
-                    const lines = result.split('\n');
-                    result = lines.pop(); // 保留未处理的最后一行
-
-                    for (const line of lines) {
-                        if (line.startsWith('data: ')) {
-                            this.updated()
-                            const data = line.substring(6);
-                            try {
-                                const sseEvent = JSON.parse(data);
-                                this.addFinalAnswer(agentId, sseEvent.content);
-                            } catch (e) {
-                                console.error('解析 SSE 事件失败:', e);
-                            }
-                        }
-                    }
-                }
-
-                this.isSending = false;
-
-                // 重新聚焦输入框
-                this.$nextTick(() => {
-                    const inputField = document.querySelector('.input-field');
-                    if (inputField) {
-                        inputField.focus();
-                    }
-                });
-            } catch (error) {
-                console.error('Error:', error);
-                // 移除思考状态指示器
-                this.removeThinkingIndicator(thinkingId);
-
-                // 添加错误信息
-                this.addFinalAnswer(agentId, error.message, true);
-                this.isSending = false;
-
-                // 重新聚焦输入框
-                this.$nextTick(() => {
-                    const inputField = document.querySelector('.input-field');
-                    if (inputField) {
-                        inputField.focus();
-                    }
-                });
+                JSON.parse(jsonStr); // 验证合法性
+                return jsonStr;
+            } catch (e) {
+                // 继续寻找下一个闭合点（可能是中间有非法结构）
+                continue;
             }
         }
     }
+
+    return null; // 未找到完整合法 JSON
 }
+
+const concatenatedStreamContent = ref('');
+let isReceivingRadData = false;
+let radarChartRendered = false;
+let hasRolledBackPreRadText = false;   //新增：是否已经回滚了 pre-rad 文本
+
+ws.onmessage = (event) => {
+    try {
+        const data = JSON.parse(event.data);
+
+        if (data.session_id) {
+            currentConversationId.value = data.session_id;
+        }
+
+        switch (data.type) {
+            case "start":
+                const content = data.data?.content;
+                if (!content) break;
+
+                try {
+                    const agentData = JSON.parse(content);
+                    const steps = agentData.steps || [];
+                    const finalAnswer = agentData.finalAnswer || "";
+
+                    messages.value.push({
+                        id: messageId++,
+                        type: 'agent',
+                        steps: steps,
+                        finalAnswer: finalAnswer
+                    });
+                    messagesArriveAtBottom();
+                } catch (e) {
+                    console.warn("解析 agent 数据失败", e);
+                }
+                break;
+                
+
+            case "stream":
+                const streamContent = data.data?.content;
+                if (!streamContent || typeof streamContent !== 'string') {
+                    console.warn("无效的流内容:", streamContent);
+                    break;
+                }
+                // ✅ 解析 content 字段，提取真实文本（处理转义）
+                const contentText = streamContent.replace(/\\n/g, '\n').trim();
+                // ✅ 检查是否包含 "rad"（不区分大小写）
+                const isRadStart = contentText.toLowerCase().includes('rad');
+                if (isRadStart) {
+                    // 🔁 第一次识别到 rad，执行回滚 + 切换模式
+                    if (!isReceivingRadData) {
+                        isReceivingRadData = true;
+                        concatenatedStreamContent.value = ''; // 重置拼接缓冲区
+                        // 🔄 回滚并恢复为“思考中”状态
+                        if (currentAgentId.value && !hasRolledBackPreRadText) {
+                            const agentMsg = messages.value.find(m => m.id === currentAgentId.value);
+                            if (agentMsg) {
+                                console.log('🗑️ 回滚并清除之前的回答内容:', agentMsg.finalAnswer);
+                                agentMsg.finalAnswer = '';
+                            }
+                            if (currentThinkingId) {
+                                removeThinkingIndicator(currentThinkingId);
+                            }
+                            // 3. 重新添加一个 thinking indicator
+                            currentThinkingId = addThinkingIndicator();
+                            hasRolledBackPreRadText = true;
+                        }
+                        console.log('✅ 开始接收雷达图数据流...');
+                    }
+                    // 即使是 rad，也要拼接原始 streamContent
+                    concatenatedStreamContent.value += streamContent;
+                } else {
+                    // 普通流式输出
+                    if (isReceivingRadData) {
+                        // 已经进入雷达模式，继续拼接
+                        concatenatedStreamContent.value += streamContent;
+                    } else {
+                        // 还未进入雷达模式 → 正常追加为回答
+                        if (currentThinkingId) {
+                            removeThinkingIndicator(currentThinkingId);
+                            currentThinkingId = null;
+                        }
+                        addFinalAnswer(currentAgentId.value, streamContent);
+                        messagesArriveAtBottom();
+                    }
+                }
+
+                break;
+
+            case "completed":
+                console.log("✅ 会话完成，准备解析雷达图数据...");
+
+                if (currentThinkingId) {
+                    removeThinkingIndicator(currentThinkingId);
+                    currentThinkingId = null;
+                }
+
+                // 只有在接收雷达数据且尚未渲染的情况下才尝试解析
+                if (isReceivingRadData && !radarChartRendered && concatenatedStreamContent.value.trim()) {
+                    try {
+                        // ✅ 提取完整 JSON
+                        const jsonStr = extractCompleteJson(concatenatedStreamContent.value);
+                        if (!jsonStr) {
+                            throw new Error('无法从拼接内容中提取出任何合法的 JSON 对象');
+                        }
+
+                        console.log("📦 提取出的 JSON 字符串:\n", jsonStr);
+
+                        // ✅ 解析 JSON
+                        const parsedData = JSON.parse(jsonStr);
+
+                        // ✅ 多路径安全提取 evaluation
+                        let evaluation = null;
+
+                        // 路径1: { "radar": { "data": { "evaluation": [...] } } }
+                        if (parsedData.radar?.data?.evaluation && Array.isArray(parsedData.radar.data.evaluation)) {
+                            evaluation = parsedData.radar.data.evaluation;
+                        }
+                        // 路径2: { "data": { "evaluation": [...] } }
+                        else if (parsedData.data?.evaluation && Array.isArray(parsedData.data.evaluation)) {
+                            evaluation = parsedData.data.evaluation;
+                        }
+                        // 路径3: 根节点就是 evaluation 数组（如直接返回 [{...}]）
+                        else if (Array.isArray(parsedData)) {
+                            evaluation = parsedData;
+                        }
+                        // 路径4: 根节点包含 evaluation
+                        else if (parsedData.evaluation && Array.isArray(parsedData.evaluation)) {
+                            evaluation = parsedData.evaluation;
+                        }
+
+                        if (!evaluation) {
+                            throw new Error('未找到有效的 evaluation 数组（支持多种结构）');
+                        }
+
+                        if (evaluation.length === 0) {
+                            throw new Error('evaluation 数组为空');
+                        }
+
+                        // ✅ 字段映射：item -> name
+                        const dimensionData = evaluation.map(item => ({
+                            name: item.item || item.name || '未知维度',
+                            score: Number(item.score) || 0,
+                            suggestion: item.suggestion || '暂无建议'
+                        }));
+
+                        // ✅ 计算平均分
+                        const total = dimensionData.reduce((sum, item) => sum + item.score, 0);
+                        const averageScore = Number((total / dimensionData.length).toFixed(1));
+
+                        console.log("📊 解析成功，维度数据:", dimensionData);
+                        console.log("📈 平均分:", averageScore);
+
+                        // ✅ 添加最终提示语
+                        if (currentAgentId.value) {
+                            addFinalAnswer(
+                                currentAgentId.value,
+                                "评分已完成，以下是详细分析："
+                            );
+                        }
+
+                        // ✅ 推送雷达图消息
+                        messages.value.push({
+                            id: 'ai_radar_' + Date.now(),
+                            type: 'ai',
+                            chartType: 'radar',
+                            chartData: {
+                                dimensionData,
+                                averageScore
+                            },
+                            content: "健康雷达图分析结果",
+                        });
+
+                        messagesArriveAtBottom();
+                        radarChartRendered = true;
+
+                    } catch (e) {
+                        console.error('❌ 雷达图解析失败:', e.message);
+                        addFinalAnswer(
+                            currentAgentId.value,
+                            '📊 解析雷达图数据失败，请检查原始内容。\n\n```\n' +
+                            concatenatedStreamContent.value.substring(0, 500) + '\n```'
+                        );
+                    }
+                } else {
+                    insertSuggestionForm();
+                }
+
+                //  重置状态
+                isReceivingRadData = false;
+                concatenatedStreamContent.value = '';
+                hasRolledBackPreRadText = false;
+                break;
+
+            case "error":
+                console.error("WebSocket 错误", data);
+                if (currentThinkingId) {
+                    removeThinkingIndicator(currentThinkingId);
+                    currentThinkingId = null;
+                }
+                addFinalAnswer(currentAgentId.value, "抱歉，分析出错：" + (data.message || ""));
+                // 重置状态
+                isReceivingRadData = false;
+                concatenatedStreamContent.value = '';
+                radarChartRendered = false;
+                break;
+
+            default:
+                console.log("未知消息类型", data.type);
+        }
+    } catch (e) {
+        console.error("处理 WebSocket 消息失败", e);
+    }
+};
+ws.onclose = (event) => {
+    console.log("WebSocket连接已关闭");
+    const thinkingId = addThinkingIndicator();
+    removeThinkingIndicator(thinkingId);
+};
+
+ws.onerror = (error) => {
+    console.error("WebSocket错误", error);
+    const thinkingId = addThinkingIndicator();
+    removeThinkingIndicator(thinkingId);
+    addFinalAnswer(currentAgentId.value, "WebSocket连接错误", true);
+    isSending.value = false;
+    currentWebSocket = null;
+
+    nextTick(() => {
+        const inputField = document.querySelector(".input-field");
+        if (inputField) {
+            inputField.focus();
+        }
+    });
+};
+
+// 组件卸载时关闭WebSocket连接
+onUnmounted(() => {
+    if (currentWebSocket) {
+        currentWebSocket.close();
+        currentWebSocket = null;
+    }
+    clearInterval(heartbeatInterval); // 清理心跳定时器
+    teardownHistoryObserver();
+    if (chatRef.value) {
+        chatRef.value.removeEventListener('scroll', onChatScroll);
+    }
+});
+
 </script>
 
 <style scoped>
@@ -325,7 +1089,7 @@ export default {
 }
 
 body {
-    background: linear-gradient(135deg, #1a2a6c, #2a5298);
+    background-color: #4d5d8e;
     color: #333;
     min-height: 100vh;
     display: flex;
@@ -334,198 +1098,257 @@ body {
     padding: 20px;
 }
 
+
 .container {
     width: 100%;
-    max-width: 1000px;
     background-color: white;
     border-radius: 16px;
-    overflow: hidden;
-    /* 隐藏滚动条 */
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    overflow: hidden;
     display: flex;
     flex-direction: column;
     height: 100vh;
     max-height: 100vh;
+}
 
+
+.history-panel {
+    position: fixed;
+    left: -66.67%;
+    top: 0;
+    width: 66.67%;
+    height: 100%;
+    background-color: white;
+    padding: 20px;
+    transition: left 0.3s ease;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.history-panel.active {
+    left: 0;
+}
+
+.history-group h3 {
+    margin-top: 20px;
+    font-size: 16px;
+    color: #888;
+}
+
+.history-item {
+    margin: 15px 0;
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    transition: background-color 0.3s;
+}
+
+.history-item:hover {
+    background-color: #e7f3ff;
+}
+
+.history-item .session-date {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-top: 5px;
+}
+
+.history-loading,
+.history-end {
+    text-align: center;
+    color: #888;
+    padding: 10px 0;
+    font-size: 13px;
+}
+
+.session-date {
+    font-size: 12px;
+    /* 时间的字体大小 */
+    color: #888;
+    /* 时间的颜色 */
 }
 
 .header {
-    background: linear-gradient(90deg, #4b6cb7, #182848);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 40px;
+    background-color: #4d5d8e;
     color: white;
-    padding: 20px;
+    padding: 46px;
     text-align: center;
-    position: relative;
-}
-
-.header h1 {
-    font-size: 1.8rem;
-    font-weight: 600;
-    margin-bottom: 5px;
-}
-
-.header p {
-    opacity: 0.9;
-    font-size: 0.9rem;
-}
-
-.logo {
-    position: absolute;
-    top: 20px;
-    left: 25px;
-    font-size: 24px;
-    background: rgba(255, 255, 255, 0.2);
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
+    position: sticky;
     display: flex;
-    align-items: center;
+    /* 使用flex布局 */
     justify-content: center;
+    /* 水平居中 */
+    align-items: center;
+    /* 垂直居中（如果需要的话） */
+    z-index: 1000;
+}
+
+.his-icon {
+    position: absolute;
+    top: 50%;
+    left: 5px;
+    transform: translateY(-2%);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 5px;
+}
+
+.his-icon:hover {
+    color: #ffd700;
+    transform: translateY(-5%) scale(1.15);
+}
+
+.entry-icon {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-2%);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 5px;
+    font-weight: bold;
+}
+
+.entry-icon:hover {
+    color: #ffd700;
+    transform: translateY(-5%) scale(1.15);
 }
 
 .chat-container {
-    flex: 1;
+    max-height: calc(100vh - 140px);
+    width: 100%;
     overflow-y: auto;
-    padding: 20px;
-    background-color: #f8f9fa;
+    flex: 1;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 140px;
+    box-sizing: border-box;
+    background-color: white;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    position: relative;
+}
+
+/* 消息项布局 */
+.message-item {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    margin: 5px 0;
+}
+
+/* AI消息布局 */
+.ai-message-item {
+    justify-content: flex-start;
+}
+
+/* 用户消息布局  */
+.user-message-item {
+    justify-content: flex-end;
+}
+
+/* 头像通用样式 */
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid #e0e0e0;
+    background: #f5f5f5;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* AI头像位置 */
+.ai-avatar {
+    margin-right: 12px;
+}
+
+/* 用户头像位置 */
+.user-avatar {
+    margin-left: 12px;
 }
 
 .message {
     max-width: 85%;
-    padding: 15px;
-    margin-bottom: 20px;
-    border-radius: 18px;
+    /* 限制最大宽度 */
+    border-radius: 6px;
     position: relative;
     animation: fadeIn 0.3s ease-out;
-    line-height: 1.5;
+    word-wrap: break-word;
+    /* 允许长单词换行 */
+    overflow-wrap: break-word;
+    /* 允许长单词换行 */
+    font-size: 12px;
+    padding: 6px 12px;
+    line-height: 1.1;
+    margin: 5px;
 }
 
 .user-message {
-    background: linear-gradient(135deg, #4b6cb7, #182848);
+    background-color: #4d5d8e;
     color: white;
-    align-self: flex-end;
     border-bottom-right-radius: 4px;
 }
 
 .ai-message {
     background-color: white;
     border: 1px solid #e0e0e0;
-    align-self: flex-start;
     border-bottom-left-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .agent-message {
-    background-color: #f0f4ff;
     border: 1px solid #d0d8f0;
-    border-left: 4px solid #4b6cb7;
-    align-self: flex-start;
-    margin-bottom: 20px;
-    border-radius: 12px;
-    padding: 15px;
+    border-bottom-left-radius: 4px;
 }
 
 .thinking-content {
-    background-color: #f0f4ff;
-    border-left: 4px solid #4b6cb7;
-    color: #4b6cb7;
-    padding: 12px 15px;
-    border-radius: 12px;
-    align-self: flex-start;
-    margin-bottom: 20px;
-    font-style: italic;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    background-color: #f0f4ff !important;
+    border-left: 4px solid #c3a0db !important;
+    color: #c3a0db !important;
+    padding: 12px 15px !important;
+    border-radius: 12px !important;
+    align-self: flex-start !important;
+    margin-bottom: 20px !important;
+    font-style: italic !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
 }
 
 .typing-indicator {
-    display: inline-flex;
-    align-items: center;
+    display: inline-flex !important;
+    align-items: center !important;
 }
 
 .typing-dot {
-    width: 8px;
-    height: 8px;
-    background-color: #4b6cb7;
-    border-radius: 50%;
-    margin: 0 2px;
-    animation: typing 1.4s infinite;
+    width: 8px !important;
+    height: 8px !important;
+    background-color: #c3a0db !important;
+    border-radius: 50% !important;
+    margin: 0 2px !important;
+    animation: typing 1.4s infinite !important;
 }
 
 .typing-dot:nth-child(2) {
-    animation-delay: 0.2s;
+    animation-delay: 0.2s !important;
 }
 
 .typing-dot:nth-child(3) {
-    animation-delay: 0.4s;
-}
-
-.input-container {
-    padding: 20px;
-    background-color: white;
-    border-top: 1px solid #eaeaea;
-    display: flex;
-    gap: 12px;
-}
-
-.input-field {
-    flex: 1;
-    padding: 15px 20px;
-    border: 2px solid #e0e0e0;
-    border-radius: 30px;
-    font-size: 1rem;
-    outline: none;
-    transition: border-color 0.3s;
-}
-
-.input-field:focus {
-    border-color: #4b6cb7;
-    box-shadow: 0 0 0 2px rgba(75, 108, 183, 0.2);
-}
-
-.send-button {
-    background: linear-gradient(135deg, #4b6cb7, #182848);
-    color: white;
-    border: none;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s, background 0.3s;
-}
-
-.send-button:hover {
-    transform: scale(1.05);
-    background: linear-gradient(135deg, #3a5ca5, #101e3d);
-}
-
-.send-button:disabled {
-    background: #cccccc;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.message-info {
-    font-size: 0.8rem;
-    opacity: 0.7;
-    margin-bottom: 5px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.timestamp {
-    font-size: 0.7rem;
-    opacity: 0.6;
-    text-align: right;
-    margin-top: 5px;
+    animation-delay: 0.4s !important;
 }
 
 .agent-section {
@@ -535,8 +1358,7 @@ body {
 }
 
 .agent-section-title {
-    font-weight: bold;
-    color: #4b6cb7;
+    color: #6d79a0;
     margin-bottom: 8px;
     display: flex;
     align-items: center;
@@ -550,7 +1372,6 @@ body {
     margin: 8px 0;
     font-family: monospace;
     font-size: 0.9rem;
-    overflow-x: auto;
 }
 
 .tool-response {
@@ -558,7 +1379,7 @@ body {
     border-radius: 8px;
     padding: 12px;
     margin: 8px 0;
-    border-left: 3px solid #4b6cb7;
+    border-left: 3px solid #6d79a0;
 }
 
 .reasoning {
@@ -575,7 +1396,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background-color: #4b6cb7;
+    background-color: #6d79a0;
     color: white;
     border-radius: 4px;
     margin-right: 5px;
@@ -593,7 +1414,6 @@ body {
     padding: 12px;
     margin-top: 10px;
     border-left: 3px solid #4caf50;
-    font-weight: 500;
 }
 
 .final-answer-err {
@@ -602,11 +1422,9 @@ body {
     padding: 12px;
     margin-top: 10px;
     border-left: 3px solid #d70707;
-    font-weight: 500;
 }
 
 .final-title {
-    font-weight: bold;
     color: #4caf50;
     margin-bottom: 5px;
     display: flex;
@@ -615,7 +1433,6 @@ body {
 }
 
 .final-title-err {
-    font-weight: bold;
     color: #af4c72;
     margin-bottom: 5px;
     display: flex;
@@ -625,7 +1442,7 @@ body {
 
 .agent-tag {
     display: inline-block;
-    background-color: #4b6cb7;
+    background-color: #6d79a0;
     color: white;
     font-size: 0.7rem;
     padding: 2px 8px;
@@ -658,25 +1475,140 @@ body {
     }
 }
 
-@media (max-width: 768px) {
+.input-container {
+    position: absolute;
+    width: 100%;
+    bottom: 60px;
+    left: 0;
+    right: 0;
+    height: 60px;
+    padding: 6px;
+    background-color: white;
+    border-top: 1px solid #eaeaea;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+.input-field {
+    flex: 1;
+    padding: 10px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 30px;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+.input-field:focus {
+    border-color: #6d79a0;
+    box-shadow: 0 0 0 2px rgba(75, 108, 183, 0.2);
+}
+
+/* 思考中气泡样式 */
+.thinking-bubble {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #666;
+    font-style: italic;
+    padding: 8px 0;
+}
+
+.typing-indicator {
+    display: flex;
+    gap: 4px;
+}
+
+.typing-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #999;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+}
+
+.typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+
+    0%,
+    60%,
+    100% {
+        transform: translateY(0);
+    }
+
+    30% {
+        transform: translateY(-3px);
+    }
+}
+
+.send-button {
+    background-color: #6d79a0;
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, background 0.3s;
+}
+
+
+.message.ai-message :deep(pre code.language-markdown) {
+    white-space: break-spaces;
+}
+
+.final-msg :deep(pre code.language-markdown) {
+    white-space: break-spaces;
+}
+
+.code.language-markdown {
+    white-space: break-spaces;
+}
+
+@media (max-width: 480px) {
     .container {
         height: 100vh;
         max-height: 100vh;
         border-radius: 12px;
-
     }
 
-    .header h1 {
-        font-size: 1.4rem;
+    .header-title {
+        font-size: 14px;
+        margin: 0;
+        /* 去掉不必要的外边距 */
     }
 
     .message {
-        max-width: 95%;
-        padding: 12px;
+        max-width: 90%;
+        padding: 4px 12px;
+        line-height: 1.1;
+        margin: 5px;
     }
 
-    .logo {
-        display: none;
+
+    .message.ai-message :deep(pre code.language-markdown) {
+        white-space: break-spaces;
+    }
+
+    .final-msg :deep(pre code.language-markdown) {
+        white-space: break-spaces;
+    }
+
+    .code.language-markdown {
+        white-space: break-spaces;
     }
 }
 </style>

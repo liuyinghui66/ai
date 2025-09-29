@@ -4,8 +4,11 @@ import HomePage from "../views/HomePage.vue";
 import Login from "../views/Login.vue";
 import AiSales from "../views/AiSales.vue";
 import Work from "../views/Work.vue";
+import Management from "../views/Management.vue";
 import Customer from "../views/Customer.vue";
-import Visit from "../views/Visit.vue"; // 新增导入
+import Error from "../views/Error.vue";
+import MeetingDetailView from '../views/MeetingDetailView.vue'
+
 
 const routes = [
   {
@@ -14,35 +17,41 @@ const routes = [
     component: Login,
     meta: { requiresAuth: false },
   },
-  // 登录界面路由
+  {
+    path: "/error",
+    name: "error",
+    component: Error,
+    meta: { requiresAuth: true },
+  },
+
   {
     path: "/home",
-    name: "HomePage",
     component: HomePage,
     meta: { requiresAuth: true },
   },
   {
     path: "/ai-sales-assistant",
-    name: "AI销售助手",
     component: AiSales,
     meta: { requiresAuth: true },
   },
   {
     path: "/work-todo",
-    name: "工作待办",
     component: Work,
     meta: { requiresAuth: true },
   },
   {
+    path: "/management",
+    component: Management,
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/customer-profile",
-    name: "客户画像",
     component: Customer,
     meta: { requiresAuth: true },
   },
   {
-    path: "/visit-arrangement",
-    name: "拜访安排",
-    component: Visit,
+    path: '/meeting-detail',
+    component: MeetingDetailView,
     meta: { requiresAuth: true },
   },
   {
@@ -56,12 +65,21 @@ const router = createRouter({
   routes: routes,
 });
 
-// 全局前置守卫
 router.beforeEach((to, from, next) => {
   if (to.meta.requiresAuth) {
-    const token = localStorage.getItem("token");
-    if (token) {
-      next(); // 有 token
+    const tokenStr = localStorage.getItem("access_token");
+    if (tokenStr) {
+      try {
+        const tokenInfo = JSON.parse(tokenStr);
+        if (tokenInfo.expire && new Date().getTime() <= tokenInfo.expire) {
+          next(); // 有有效 token
+        } else {
+          next("/login"); // token 无效，跳登录页
+        }
+      } catch (error) {
+        localStorage.removeItem("access_token");
+        next("/login");
+      }
     } else {
       next("/login"); // 没 token，跳登录页
     }
@@ -71,3 +89,9 @@ router.beforeEach((to, from, next) => {
 });
 
 export default router;
+
+
+
+
+
+

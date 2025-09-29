@@ -1,9 +1,11 @@
-import request from "@/utils/request";
+import request from "@/utils/request"; // 已用统一配置的 request
+import config from "@/config"; // 引入统一配置
 
 export function login(data) {
   return request({
-    url: "http://10.52.129.151:8041/api/user/login", // 接口路径
+    // 使用配置拼接完整地址
+    url: `${config.apiBaseUrl}${config.loginApi}`,
     method: "POST",
-    data, // 请求体， JSON 格式
+    data,
   });
 }

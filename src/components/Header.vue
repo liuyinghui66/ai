@@ -1,64 +1,60 @@
-<!-- src/components/Header.vue -->
 <template>
-  <header class="header">
-    <div class="carousel-container">
-      <el-carousel height="200px" :interval="5000" arrow="always">
-        <el-carousel-item v-for="item in carouselImages" :key="item">
-          <img :src="item.src" :alt="item.alt" class="carousel-image" />
-        </el-carousel-item>
-      </el-carousel>
+  <header class="sales-header">
+    <div class="header-title">销售助手</div>
+    <div class="user-avatar">
+      <el-avatar :size="30" class="avatar-placeholder">
+        <el-icon :size="20">
+          <User />
+        </el-icon>
+      </el-avatar>
     </div>
   </header>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-
-import imgA from '../assets/a.jpg';
-import imgB from '../assets/b.jpg';
-import imgC from '../assets/c.jpg';
-
-// 定义轮播图的数据
-const carouselImages = ref([
-  { src: imgA, alt: '轮播图1' },
-  { src: imgB, alt: '轮播图2' },
-  { src: imgC, alt: '轮播图3' }
-]);
+import { User } from '@element-plus/icons-vue'
 </script>
 
 <style scoped>
-.header {
-  background: linear-gradient(135deg, #a274cf 0%, #95a7f7 100%);
+.sales-header {
+  background: #4d5d8e;
+  color: #fff;
+  padding: 32px;
+  position: fixed; /* 设置为固定定位 */
+  top: 0; /* 固定在顶部 */
+  left: 0; /* 左侧对齐 */
+  right: 0; /* 右侧对齐 */
+  z-index: 1000; /* 确保在其他元素之上 */
+   display: flex; /* 使用flex布局 */
+  justify-content: center; /* 水平居中 */
+  align-items: center; /* 垂直居中（如果需要的话） */
+  width: 100%;
+
+}
+
+.header-title {
+  font-size: 14px;
+}
+
+.user-avatar {
+  position: absolute; /* 绝对定位 */
+  right: 20px; /* 距离右侧的距离 */
+  top: 50%; /* 垂直居中 */
+  transform: translateY(-50%); /* 向上移动一半高度以实现垂直居中 */
+}
+
+.avatar-placeholder {
   color: white;
-  padding: 5px;
-  margin: 0 20px 5px; /* 添加左右边距 */
-  text-align: center;
-  border-bottom-left-radius: 20px;
-  border-bottom-right-radius: 20px;
-  border-top-right-radius: 20px;
-  border-top-left-radius: 20px;
 }
 
-.carousel-container {
-  width: 100%;
-  max-width: 800px;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: 15px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-}
-
-.carousel-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* 响应式设计 */
 @media (max-width: 480px) {
-  .header {
-    margin: 0 15px 5px; /* 调整移动端边距 */
+  .header-title {
+    font-size: 14px;
+    margin-top: 10px;
+  }
+  .user-avatar {
+    right: 10px; /* 在小屏幕上调整位置 */
+    bottom: 30px;
   }
 }
 </style>

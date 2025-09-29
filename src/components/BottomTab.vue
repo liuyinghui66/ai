@@ -1,12 +1,8 @@
 <!-- src/components/BottomTab.vue -->
 <template>
   <div class="bottom-tab">
-    <div
-        v-for="tab in tabs"
-        :key="tab.name"
-        :class="['tab-item', { active: activeTab === tab.name }]"
-        @click="handleTabClick(tab.name)"
-    >
+    <div v-for="tab in tabs" :key="tab.name" :class="['tab-item', { active: activeTab === tab.name }]"
+      @click="handleTabClick(tab.name)">
       <div class="tab-icon">
         <el-icon>
           <component :is="tab.icon" />
@@ -28,7 +24,7 @@ const TAB_ROUTES = {
   'ai-assistant': '/ai-sales-assistant',
   todo: '/work-todo',
   'customer-profile': '/customer-profile',
-  'visit-arrangement': '/visit-arrangement'
+  'management': '/management'
 }
 
 const route = useRoute()
@@ -40,10 +36,10 @@ const activeTab = ref('home')
 // 标签数据
 const tabs = [
   { name: 'home', text: '首页', icon: HomeFilled },
-  { name: 'ai-assistant', text: 'AI助手', icon: MagicStick },
-  { name: 'todo', text: '待办', icon: Calendar },
+  { name: 'ai-assistant', text: '虚拟医生', icon: MagicStick },
+  { name: 'todo', text: '会议问询', icon: Calendar },
   { name: 'customer-profile', text: '客户', icon: User },
-  { name: 'visit-arrangement', text: '拜访', icon: Location }
+  { name: 'management', text: '管理', icon: Location }
 ]
 
 // 点击标签：跳转路由
@@ -56,12 +52,12 @@ const handleTabClick = (tabName) => {
 
 // 监听路由变化，自动更新 activeTab
 watch(
-    () => route.path,
-    (path) => {
-      const entry = Object.entries(TAB_ROUTES).find(([, routePath]) => routePath === path)
-      activeTab.value = entry ? entry[0] : 'home'
-    },
-    { immediate: true }
+  () => route.path,
+  (path) => {
+    const entry = Object.entries(TAB_ROUTES).find(([, routePath]) => routePath === path)
+    activeTab.value = entry ? entry[0] : 'home'
+  },
+  { immediate: true }
 )
 </script>
 
@@ -75,7 +71,7 @@ watch(
   background: #ffffff;
   box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
   height: 70px;
-  max-width: 800px;
+  width: 100%;
   z-index: 1000;
   backdrop-filter: blur(10px);
   border-top: 1px solid #eaeaea;

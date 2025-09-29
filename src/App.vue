@@ -27,12 +27,11 @@ const isLoginPage = computed(() => route.path === '/login')
   padding: 0;
   min-height: 100vh;
   width: 100%;
-  max-width: 100%;
-  background: linear-gradient(45deg, #f0f5ff 0%, #e6f7ff 100%);
+  background-color: rgba(245, 245, 245, 0.3);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
   position: relative;
-  overflow: hidden;
+  /* overflow: hidden; */
 }
 
 .login-page {
@@ -47,19 +46,11 @@ const isLoginPage = computed(() => route.path === '/login')
   min-height: 100vh;
   width: 100%;
 }
-
-.content-area {
-  flex: 1;
-  padding-bottom: 80px;
-  /* 为底部标签栏留出空间 */
-  overflow-y: auto;
-  width: 100%;
+.pre {
+  white-space: break-spaces; /* 保留换行，且允许长文本换行 */
+}
+.code {
+  white-space: break-spaces;
 }
 
-/* 响应式设计 */
-@media (max-width: 480px) {
-  .content-area {
-    padding-bottom: 70px;
-  }
-}
 </style>

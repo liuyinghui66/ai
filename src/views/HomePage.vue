@@ -3,8 +3,10 @@
   <div class="app-container">
     <main class="main-content">
       <Header />
-      <UserInfo />
-      <LoginCard />
+      <FunctionEntries />
+      <ThisWeekTasks />
+      <KPIStats />
+      <DocDelivery />
       <BottomTab />
     </main>
   </div>
@@ -12,9 +14,11 @@
 
 <script setup>
 import BottomTab from '../components/BottomTab.vue'
-import LoginCard from '../components/LoginCard.vue'
+import FunctionEntries from '../components/FunctionEntries.vue'
 import Header from '../components/Header.vue'
-import UserInfo from '../components/UserInfo.vue' 
+import ThisWeekTasks from '../components/ThisWeekTasks.vue'
+import KPIStats from '../components/KPIStats.vue'
+import DocDelivery from '../components/DocDelivery.vue'
 </script>
 
 <style scoped>
@@ -22,17 +26,21 @@ import UserInfo from '../components/UserInfo.vue'
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  max-width: 800px;
-  background: linear-gradient(45deg, #f0f5ff 0%, #e6f7ff 100%);
+  width: 100%;
+  background-color: rgba(245, 245, 245, 0.3);
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: #333;
   position: relative;
   overflow-x: hidden;
+  padding-bottom: 10px; 
 }
 
 .main-content {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: calc(100% - 70px);
+  padding-bottom: 70px;
+  margin-top: 100px;
+  
 }
 </style>
