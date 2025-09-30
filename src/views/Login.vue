@@ -85,6 +85,7 @@ const handleLogin = async () => {
 
     if (res.code === 200) {
       console.log('登录成功, token:', res.data.access_token);
+      console.log(import.meta.env.VITE_API_BASE_URL)
 
       const { access_token, roles, name, user_id } = res.data;
 

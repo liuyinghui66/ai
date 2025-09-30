@@ -785,7 +785,7 @@ body {
     overflow-wrap: break-word;
     /* 允许长单词换行 */
     font-size: 12px;
-    padding: 0 12px;
+    padding: 6px 12px;
     line-height: 1.1;
     margin: 5px;
 }
@@ -1038,7 +1038,7 @@ body {
 
     .message {
         max-width: 90%;
-        padding: 0 12px;
+        padding: 6px 12px;
         line-height: 1.1;
         margin: 5px;
     }

@@ -96,9 +96,8 @@
 
         <div class="input-container">
             <input type="text" class="input-field" v-model="userInput" placeholder="输入您的问题..." autocomplete="off"
-                :disabled="!hasSelectedTheme || !hasSelectedDoctor"
-            @keypress.enter="handleSendMessage"
-            @focus="handleInputFocus">
+                :disabled="!hasSelectedTheme || !hasSelectedDoctor" @keypress.enter="handleSendMessage"
+                @focus="handleInputFocus">
             <el-button class="send-button" @click="handleSendMessage" icon="Top"></el-button>
         </div>
 
@@ -137,11 +136,12 @@ const formOptions = ref([]);
 const fetchTrainingThemes = async () => {
     try {
         const url = `${config.apiBaseUrl}${config.getAllThemes}`;
-
+        const token = JSON.parse(localStorage.getItem('access_token'));
         const response = await fetch(url, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token.value}`
             },
         });
 
@@ -277,11 +277,12 @@ const insertDoctorRecommendation = async () => {
 
         const url = `${config.apiBaseUrl}${config.getHcpByUserId}`
             .replace('{user_id}', userId);
-
+        const token = JSON.parse(localStorage.getItem('access_token'));
         const response = await fetch(url, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token.value}`
             },
         });
 
@@ -305,6 +306,7 @@ const insertDoctorRecommendation = async () => {
             phone: doctor.phone,
             style: doctor.style,
             avatar: doctor.avatar ? (config.apiBaseUrl + doctor.avatar) : null
+            // avatar: doctor.avatar
         }));
 
         messages.value.push({
@@ -1508,12 +1510,14 @@ body {
     border-color: #6d79a0;
     box-shadow: 0 0 0 2px rgba(75, 108, 183, 0.2);
 }
+
 .input-field:disabled {
     background-color: #f5f5f5;
     color: #aaa;
     cursor: not-allowed;
     border-color: #ddd;
 }
+
 /* 思考中气泡样式 */
 .thinking-bubble {
     display: flex;

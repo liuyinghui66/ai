@@ -72,7 +72,7 @@ let inMemoryToken = null;
  */
 router.beforeEach((to, from, next) => {
   let hasValidToken = false;
-  // 1️⃣ 先检查内存中的 token（最快，避免 localStorage 延迟）
+  // 1️⃣ 先检查内存中的 token
   if (inMemoryToken) {
     hasValidToken = true;
   } else {
