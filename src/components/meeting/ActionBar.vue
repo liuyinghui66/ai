@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from 'vue'
+import {  defineEmits } from 'vue'
 
 // eslint-disable-next-line no-unused-vars
 const props = defineProps({

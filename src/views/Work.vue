@@ -419,7 +419,6 @@ const addThinkingIndicator = () => {
     messages.value.push({
         id: indicatorId,
         type: 'ai',
-        content: '思考中',
         isThinking: true // 标记为“思考中”状态，用于 CSS 区分
     });
     messagesArriveAtBottom();
@@ -481,7 +480,7 @@ const handleSendMessage = () => {
     if (!message || !isSending.value) return;
     addUserMessage(message);
     currentThinkingId = addThinkingIndicator();
-    currentAgentId = createAgentMessageContainer(); // 创建新的Agent消息容器
+    currentAgentId = createAgentMessageContainer(); 
     try {
         let msgType;
         msgType = "input";

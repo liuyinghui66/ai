@@ -124,7 +124,7 @@
   <el-dialog v-model="isAidBotVisible" :close-on-click-modal="true" :modal-append-to-body="false"
     custom-class="aidbot-dialog" @close="closeAidBot" style="display: contents;">
     <div class="container" :class="{ 'expanded': isExpanded }" @click.stop>
-      <div class="header" >
+      <div class="header">
         <h1 style="font-size: 14px;">会议助手</h1>
         <el-icon :size="34" class="entry-icon" @click="handleMenuClick">
           <Plus />
@@ -150,25 +150,58 @@
 
           <!-- 消息内容 -->
           <div :class="['message', msg.type + '-message']">
-            <div v-if="msg.type !== 'agent' && msg.type !== 'thinking'">
-              <div v-html="renderMarkdown(msg.content)"></div>
+            <div v-if="msg.isThinking" class="thinking-bubble">
+              {{ msg.content }}
+              <div class="typing-indicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+              </div>
             </div>
+            <div v-else>
+              <div v-if="msg.type !== 'agent' && msg.type !== 'thinking'">
+                <div v-html="renderMarkdown(msg.content)"></div>
+              </div>
 
-            <div class="agent-container">
-              <div v-if="msg.type === 'agent'">
-                <div v-for="(step, stepIndex) in msg.steps" :key="stepIndex" class="agent-step">
-                  <!-- 处理步骤内容 -->
-                </div>
-
-                <div v-if="msg.finalAnswer">
-                  <div class="final-msg" v-html="renderMarkdown(msg.finalAnswer)"
-                    @click.stop="handleClickInMessage(msg)">
+              <div class="agent-container">
+                <div v-if="msg.type === 'agent'">
+                  <div v-for="(step, stepIndex) in msg.steps" :key="stepIndex" class="agent-step">
+                    <!-- 处理步骤内容 -->
+                    <div class="agent-section" v-if="step.type === 'thinking'">
+                      <div class="agent-section-title">
+                        <el-icon>
+                          <Check />
+                        </el-icon> 思考步骤
+                      </div>
+                      <div class="reasoning" v-html="step.content"></div>
+                    </div>
+                    <div class="agent-section" v-if="step.type === 'tool_call'">
+                      <div class="agent-section-title">
+                        <el-icon>
+                          <Check />
+                        </el-icon> 工具调用
+                      </div>
+                      <div class="tool-call" v-html="step.content"></div>
+                    </div>
+                    <div class="agent-section" v-if="step.type === 'tool_response'">
+                      <div class="agent-section-title">
+                        <el-icon>
+                          <Check />
+                        </el-icon> 工具响应
+                      </div>
+                      <div class="tool-response" v-html="step.content"></div>
+                    </div>
                   </div>
 
+                  <div v-if="msg.finalAnswer">
+                    <div class="final-msg" v-html="renderMarkdown(msg.finalAnswer)"
+                      @click.stop="handleClickInMessage(msg)">
+                    </div>
+
+                  </div>
                 </div>
               </div>
             </div>
-
           </div>
 
           <!-- 用户头像 -->
@@ -193,7 +226,7 @@
 </template>
 
 <script setup>
-import { defineProps, ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
 import {
   Calendar,
   Check,
@@ -373,6 +406,24 @@ const toggleExpand = (item) => {
 
 };
 
+// 添加思考状态指示器
+const addThinkingIndicator = () => {
+  const indicatorId = Date.now(); // 使用时间戳作为唯一 ID
+  messages.value.push({
+    id: indicatorId,
+    type: 'ai',
+    isThinking: true // 标记为“思考中”状态，用于 CSS 区分
+  });
+  messagesArriveAtBottom();
+  return indicatorId;
+};
+const removeThinkingIndicator = (indicatorId) => {
+  const index = messages.value.findIndex(msg => msg.id === indicatorId);
+  if (index !== -1) {
+    messages.value.splice(index, 1);
+    messagesArriveAtBottom();
+  }
+};
 
 const assistantRef = ref(null);
 const isAidBotVisible = ref(false);
@@ -544,13 +595,14 @@ const sendWebSocketMessage = (msgType, content) => {
     console.error("处理WebSocket消息发送失败", e);
   }
 };
-
+let currentThinkingId =null;
 const handleSendMessage = () => {
   isSending.value = true;
   const message = userInput.value.trim();
   if (!message || !isSending.value) return;
   addUserMessage(message);
-
+  currentThinkingId = addThinkingIndicator();
+  // currentAgentId = createAgentMessageContainer(); 
   try {
     let msgType;
     msgType = "input";
@@ -567,6 +619,10 @@ ws.onmessage = (event) => {
     const data = JSON.parse(event.data);
     meetingData.value.JsonString = data.JsonString;
     meetingData.value.ResponseQuery = data.ResponseQuery;
+     if (currentThinkingId) {
+        removeThinkingIndicator(currentThinkingId);
+        currentThinkingId = null;
+    }
     const currentAgentId = createAgentMessageContainer(); // 创建新的Agent消息容器
     addFinalAnswer(currentAgentId, meetingData.value.ResponseQuery); // 将 ResponseQuery 添加为回复
   } catch (e) {
@@ -584,6 +640,10 @@ ws.onclose = (event) => {
 
 ws.onerror = (error) => {
   console.error("WebSocket错误", error);
+   if (currentThinkingId) {
+        removeThinkingIndicator(currentThinkingId);
+        currentThinkingId = null;
+    }
   addFinalAnswer(currentAgentId, "WebSocket连接错误", true);
   isSending.value = false;
   currentWebSocket = null;
@@ -635,7 +695,8 @@ body {
 
 .container {
   position: relative;
-  width: 100%; /* 或者设置为特定宽度 */
+  width: 100%;
+  /* 或者设置为特定宽度 */
   height: 100%;
   background-color: white;
   border-radius: 16px;
@@ -647,15 +708,61 @@ body {
 }
 
 .container.expanded {
-  position: absolute; /* 使用绝对定位 */
-  top: 0; /* 从顶部开始 */
-  left: 15%; 
-  width: 85%; 
-  height: 100%; /* 设置高度为100% */
-  background-color: white; /* 背景颜色 */
-  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.3); /* 添加阴影效果 */
-  transition: right 0.3s ease; /* 平滑过渡 */
-  z-index: 999; /* 确保在其他元素之上 */
+  position: absolute;
+  /* 使用绝对定位 */
+  top: 0;
+  /* 从顶部开始 */
+  left: 15%;
+  width: 85%;
+  height: 100%;
+  /* 设置高度为100% */
+  background-color: white;
+  /* 背景颜色 */
+  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.3);
+  /* 添加阴影效果 */
+  transition: right 0.3s ease;
+  /* 平滑过渡 */
+  z-index: 999;
+  /* 确保在其他元素之上 */
+}
+/* 思考中气泡样式 */
+.thinking-bubble {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #666;
+    font-style: italic;
+    padding: 8px 0;
+}
+
+.typing-indicator {
+    display: flex;
+    gap: 4px;
+}
+
+.typing-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #999;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+}
+
+.typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0%, 60%, 100% {
+        transform: translateY(0);
+    }
+    30% {
+        transform: translateY(-3px);
+    }
 }
 .header {
   position: sticky;

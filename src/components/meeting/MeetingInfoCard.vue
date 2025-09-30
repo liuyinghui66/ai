@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { defineProps } from 'vue';
+
 import { Clock } from '@element-plus/icons-vue';
 
 // eslint-disable-next-line no-unused-vars
