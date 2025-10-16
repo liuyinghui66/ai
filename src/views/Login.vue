@@ -80,7 +80,8 @@ const handleLogin = async () => {
   try {
     const res = await login({
       account: loginForm.account,
-      password: loginForm.password
+      password: loginForm.password,
+      rememberMe: rememberMe.value
     });
 
     if (res.code === 200) {

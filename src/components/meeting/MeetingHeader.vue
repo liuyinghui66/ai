@@ -31,7 +31,6 @@
 
 <script setup>
 import { Check, Refresh } from '@element-plus/icons-vue'
-import { defineEmits } from 'vue'
 
 // 定义 props 接收父组件传入的 activeNode
 const props = defineProps({

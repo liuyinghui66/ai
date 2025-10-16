@@ -7,6 +7,10 @@ import Work from "../views/Work.vue";
 import Management from "../views/Management.vue";
 import Customer from "../views/Customer.vue";
 import Error from "../views/Error.vue";
+import UserInfo from "../views/UserInfo.vue";
+import HistoryView from "../views/HistoryView.vue";
+import Scene from "../views/Scene.vue";
+import Doctor from "../views/Doctor.vue";
 import MeetingDetailView from '../views/MeetingDetailView.vue';
 
 const routes = [
@@ -50,6 +54,26 @@ const routes = [
   {
     path: '/meeting-detail',
     component: MeetingDetailView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/user-info',
+    component: UserInfo,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/history',
+    component: HistoryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/scene',
+    component: Scene,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/doctor',
+    component: Doctor,
     meta: { requiresAuth: true },
   },
   {

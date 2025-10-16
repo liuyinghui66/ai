@@ -21,7 +21,7 @@ import { MagicStick, Calendar, User, HomeFilled, Location } from '@element-plus/
 // 路由映射
 const TAB_ROUTES = {
   home: '/home',
-  'ai-assistant': '/ai-sales-assistant',
+  'history': '/history',
   todo: '/work-todo',
   'customer-profile': '/customer-profile',
   'management': '/management'
@@ -36,7 +36,7 @@ const activeTab = ref('home')
 // 标签数据
 const tabs = [
   { name: 'home', text: '首页', icon: HomeFilled },
-  { name: 'ai-assistant', text: '虚拟医生', icon: MagicStick },
+  { name: 'history', text: '虚拟医生', icon: MagicStick },
   { name: 'todo', text: '会议问询', icon: Calendar },
   { name: 'customer-profile', text: '客户', icon: User },
   { name: 'management', text: '管理', icon: Location }

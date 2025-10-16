@@ -10,7 +10,6 @@
 </template>
 
 <script setup>
-import { defineEmits } from 'vue';
 
 // 定义 props
 // eslint-disable-next-line no-unused-vars

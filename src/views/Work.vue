@@ -1,9 +1,9 @@
 <template>
     <div class="container">
         <div class="header">
-            <el-icon :size="34" class="his-icon" @click="toggleHistoryPanel">
+            <!-- <el-icon :size="34" class="his-icon" @click="toggleHistoryPanel">
                 <ChatLineRound />
-            </el-icon>
+            </el-icon> -->
             <div class="header-title">会议问询</div>
             <el-icon :size="34" class="entry-icon" @click="handlePlusClick">
                 <Plus />
@@ -70,6 +70,11 @@
                             </div>
                         </div>
                     </div>
+                    <!-- <div class="speak-icon-container" v-if="msg.type === 'ai' || msg.type === 'agent'">
+                        <el-icon class="speak-icon">
+                            <VideoPlay />
+                        </el-icon>
+                    </div> -->
                 </div>
 
                 <!-- 用户头像 -->
@@ -79,12 +84,8 @@
             </div>
         </div>
 
-        <div class="input-container">
-            <input type="text" class="input-field" v-model="userInput" placeholder="输入您的问题..." autocomplete="off"
-                @keypress.enter="handleSendMessage" @focus="handleInputFocus">
-            <el-button class="send-button" @click="handleSendMessage" icon="Top">
-            </el-button>
-        </div>
+        <ChatInput v-model="userInput" :is-sending="isSending" @send="handleSendMessage"
+            @voice-recorded="onVoiceRecorded" />
 
         <!-- 历史对话栏 -->
         <div class="history-panel" :class="{ 'active': showHistoryPanel }">
@@ -103,10 +104,11 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-import { Check, ChatLineRound, Plus, User } from '@element-plus/icons-vue';
+import { Check, Plus, User, VideoPlay } from '@element-plus/icons-vue';
 import config from "@/config";
 import BottomTab from '../components/BottomTab.vue';
 import { ElMessageBox } from 'element-plus';
+import ChatInput from '../components/ChatInput.vue';
 let currentThinkingId = null;
 const handlePlusClick = () => {
     ElMessageBox.confirm(
@@ -153,7 +155,47 @@ const scrollToBottom = () => {
         }
     });
 };
+const onVoiceRecorded = async (audioData) => {
+  console.log('🎤 收到录音，准备上传:', audioData);
+  const recognizedText = await uploadAudioAndGetText(audioData.blob, audioData.mimeType);
+  
+  if (recognizedText) {
+    // ✅ 把识别出的文字当作用户输入，发送出去
+    handleSendMessage(recognizedText); 
+  }
+};
 
+const uploadAudioAndGetText = async (blob, mimeType) => {
+  const ext = getExtension(mimeType); // 根据 MIME 类型生成扩展名
+  const formData = new FormData();
+  formData.append('audio', blob, `voice_${Date.now()}.${ext}`);
+
+  try {
+    // 上传音频，后端返回识别结果
+    const response = await axios.post('/api/asr/recognize', formData);
+    const { text } = response.data;
+
+    if (text && typeof text === 'string' && text.trim()) {
+      console.log('✅ 语音识别成功:', text);
+      return text.trim();
+    } else {
+      ElMessage.warning('语音识别为空');
+      return null;
+    }
+  } catch (error) {
+    console.error('❌ 语音识别失败:', error);
+    ElMessage.error('语音识别失败，请重试');
+    return null;
+  }
+};
+
+// 工具函数：根据 MIME 类型获取扩展名
+function getExtension(mimeType) {
+  return mimeType.includes('ogg') ? 'ogg' :
+         mimeType.includes('webm') ? 'webm' :
+         mimeType.includes('mp4') ? 'm4a' :
+         mimeType.includes('wav') ? 'wav' : 'bin';
+}
 onMounted(() => {
     // 获取用户名
     const storedUsername = localStorage.getItem('username');
@@ -207,6 +249,7 @@ onMounted(() => {
 });
 
 // ====== 历史会话：分页拉取（支持 append 追加）======
+// append：一个布尔值（true 或 false），表示“是否将新数据追加到现有列表末尾”
 const fetchHistorySessions = async (page = 1, append = false) => {
     if (historyLoading.value) return;
     if (!historyHasMore.value && append) return;
@@ -219,7 +262,9 @@ const fetchHistorySessions = async (page = 1, append = false) => {
             { headers: { 'Authorization': `Bearer ${token.value}` } }
         );
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        // 解析后端返回数据
         const data = await response.json();
+        // 数据映射与格式化
         const mapped = data.map(session => ({
             sessionId: String(session.sessionId),
             title: session.title ? (session.title.length > 20 ? session.title.slice(0, 20) + '...' : session.title) : '',
@@ -253,6 +298,7 @@ const setupHistoryObserver = () => {
         if (!entry.isIntersecting) return;
         if (!historyHasMore.value) return;
         if (historyLoading.value) return;
+        // 追加 ↓ 
         fetchHistorySessions(historyPage.value + 1, true);
 
     }, { root: rootEl, threshold: 0, rootMargin: '0px 0px 200px 0px ' });
@@ -439,7 +485,7 @@ const ws = new WebSocket(`${config.wsBaseUrl}${config.meetingInquiryWs}?token=${
 currentWebSocket = ws;
 
 ws.onopen = () => {
-    console.log("WebSocket连接已建立");
+    console.log("会议问询的WebSocket连接已建立");
 };
 
 // 心跳机制
@@ -480,7 +526,7 @@ const handleSendMessage = () => {
     if (!message || !isSending.value) return;
     addUserMessage(message);
     currentThinkingId = addThinkingIndicator();
-    currentAgentId = createAgentMessageContainer(); 
+    currentAgentId = createAgentMessageContainer();
     try {
         let msgType;
         msgType = "input";
@@ -488,6 +534,8 @@ const handleSendMessage = () => {
         userInput.value = "";
     } catch (e) {
         console.error("处理WebSocket消息失败", e);
+    }finally {
+        isSending.value = false;
     }
 };
 
@@ -653,6 +701,27 @@ body {
     font-size: 13px;
 }
 
+.history-loading::after {
+    content: '...';
+    animation: loadingDots 1.5s steps(3) infinite;
+}
+
+@keyframes loadingDots {
+
+    0%,
+    33% {
+        content: '.';
+    }
+
+    66% {
+        content: '..';
+    }
+
+    100% {
+        content: '...';
+    }
+}
+
 .session-date {
     font-size: 12px;
     /* 时间的字体大小 */
@@ -664,10 +733,9 @@ body {
     position: sticky;
     top: 0;
     z-index: 100;
-    height: 40px;
     background-color: #4d5d8e;
     color: white;
-    padding: 46px;
+    padding: 25px;
     text-align: center;
     position: sticky;
     display: flex;
@@ -732,7 +800,7 @@ body {
     display: flex;
     align-items: flex-start;
     width: 100%;
-    margin: 5px 0;
+    margin: 8px 0;
 }
 
 /* AI消息布局 */
@@ -743,6 +811,24 @@ body {
 /* 用户消息布局  */
 .user-message-item {
     justify-content: flex-end;
+}
+
+.speak-icon-container {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+    /* 和消息之间留点空隙 */
+    padding-left: 2px;
+    /* 靠左对齐，但不贴边 */
+    min-height: 24px;
+    /* 保证高度 */
+    color: #999;
+    font-size: 18px;
+}
+
+.speak-icon {
+    font-size: 18px;
+    color: #409eff;
 }
 
 /* 头像通用样式 */
@@ -1021,18 +1107,18 @@ body {
     transition: transform 0.2s, background 0.3s;
 }
 
+.header-title {
+    font-size: 16px;
+    flex: 1;
+    text-align: center;
+    /* 文字居中 */
+}
+
 @media (max-width: 768px) {
     .container {
         height: 100vh;
         max-height: 100vh;
         border-radius: 12px;
-    }
-
-    .header-title {
-        font-size: 14px;
-        /* margin-left: 10px; */
-        margin: 0;
-        /* 去掉不必要的外边距 */
     }
 
     .message {

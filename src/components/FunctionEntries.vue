@@ -19,7 +19,7 @@ const router = useRouter()
 // 功能入口配置：与路由映射一一对应
 const entries = [
   {
-    module: 'ai-assistant',
+    module: 'history',
     text: '虚拟医生',
     icon: MagicStick
   },
@@ -42,7 +42,7 @@ const entries = [
 
 const navigateTo = (module) => {
   const routesMap = {
-    'ai-assistant': '/ai-sales-assistant',
+    'history': '/history',
     'todo': '/work-todo',
     'customer-profile': '/customer-profile',
     'meeting': '/meeting-detail'
@@ -57,9 +57,8 @@ const navigateTo = (module) => {
 <style scoped>
 .function-entries-container {
   display: flex;
-  flex-wrap: wrap; /* Allow items to wrap */
-  justify-content: center;
-  gap: 20px; /* Adjusted gap for better spacing */
+  flex-wrap: wrap;
+  justify-content: space-between; /* 均匀分布子项，首尾对齐 */
   padding: 20px 0;
   background-color: #fff;
   border-radius: 14px;
@@ -67,13 +66,14 @@ const navigateTo = (module) => {
 }
 
 .function-entry {
+  flex: 1; /* 自动伸缩，均分空间 */
+  max-width: 25%; /* 强制每行最多 4 个 */
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: pointer;
   transition: all 0.3s ease;
-  width: 23%; 
-  min-width: 70px; 
+  box-sizing: border-box;
 }
 
 .function-entry:hover {
@@ -87,19 +87,12 @@ const navigateTo = (module) => {
   border-radius: 8px;
   margin-bottom: 8px;
   width: 38px;
-  height: 38px; 
+  height: 38px;
 }
 
 .entry-text {
   font-size: 12px;
   font-weight: 500;
   color: #666;
-}
-
-
-@media (max-width: 480px) {
-  .function-entry {
-    width: 10%;
-  }
 }
 </style>

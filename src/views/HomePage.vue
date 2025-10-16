@@ -40,7 +40,7 @@ import DocDelivery from '../components/DocDelivery.vue'
   flex-direction: column;
   min-height: calc(100% - 70px);
   padding-bottom: 70px;
-  margin-top: 100px;
+  margin-top: 80px;
   
 }
 </style>
