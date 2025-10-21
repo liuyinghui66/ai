@@ -14,7 +14,6 @@
 </template>
 
 <script setup>
-<<<<<<< HEAD
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MagicStick, Calendar, User, HomeFilled, Location } from '@element-plus/icons-vue'
@@ -35,21 +34,6 @@ const router = useRouter()
 const activeTab = ref('home')
 
 // 标签数据
-=======
-import { MagicStick, Calendar, User, HomeFilled } from '@element-plus/icons-vue'
-import { ref, watch } from 'vue'
-
-const emit = defineEmits(['tab-change'])
-const props = defineProps({
-    active: {
-        type: String,
-        default: 'home'
-    }
-})
-
-const activeTab = ref(props.active)
-
->>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
 const tabs = [
   { name: 'home', text: '首页', icon: HomeFilled },
   { name: 'history', text: '虚拟医生', icon: MagicStick },
@@ -58,7 +42,6 @@ const tabs = [
   { name: 'management', text: '管理', icon: Location }
 ]
 
-<<<<<<< HEAD
 // 点击标签：跳转路由
 const handleTabClick = (tabName) => {
   const targetPath = TAB_ROUTES[tabName]
@@ -76,17 +59,6 @@ watch(
   },
   { immediate: true }
 )
-=======
-const handleTabClick = (tabName) => {
-    activeTab.value = tabName
-    emit('tab-change', tabName)
-}
-
-// 监听父组件传入的 active 值变化
-watch(() => props.active, (newVal) => {
-    activeTab.value = newVal
-})
->>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
 </script>
 
 <style scoped>
@@ -149,10 +121,6 @@ watch(() => props.active, (newVal) => {
   font-weight: 500;
 }
 
-<<<<<<< HEAD
-=======
-/* 动画效果 */
->>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
 .tab-item {
   opacity: 0.8;
   transform: translateY(5px);
@@ -166,10 +134,6 @@ watch(() => props.active, (newVal) => {
   }
 }
 
-<<<<<<< HEAD
-=======
-/* 响应式设计 */
->>>>>>> 98f5afe53500f7cc3aa6a69ab6fa1627b0b20468
 @media (max-width: 480px) {
   .bottom-tab {
     height: 60px;
