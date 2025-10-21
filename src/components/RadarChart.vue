@@ -206,14 +206,11 @@ onUnmounted(() => {
 }
 /* 维度评分与建议列表 */
 .dimension-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-top: 10px;
+  margin-top: 15px;
 }
 .dimension-item {
   flex: 0 0 calc(40% - 8px);
-  margin: 5px;
+  margin: 10px 5px;
   padding: 10px;
   border: 1px solid #eee;
   border-radius: 5px;

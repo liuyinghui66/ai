@@ -5,7 +5,7 @@
                 <ArrowLeft />
             </el-icon>
         </div>
-        <div class="title">倍倍医生</div>
+        <div class="title">场景选择</div>
         <div class="more-btn">
             <el-icon>
                 <More />
@@ -21,10 +21,6 @@
 
                 <!-- 主题选择表单 -->
                 <div v-if="msg.standalone && msg.contentType === 'form'" class="standalone-card suggestion-form-card">
-                    <!-- 新增标题 -->
-                    <div class="scene-title">
-                        场景选择
-                    </div>
                     <SceneForm :options="msg.form.options" 
                         @select="handleFormSubmit($event, msg)" />
                 </div>
@@ -356,7 +352,7 @@ const handleNextStep = () => {
     /* 垂直居中 */
     flex-direction: column;
     /* 垂直排列 */
-    margin-top: 80px;
+    margin-top: 100px;
 }
 
 .standalone-card>* {
@@ -457,15 +453,6 @@ const handleNextStep = () => {
     display: flex;
     align-items: center;
     gap: 5px;
-}
-
-/* 场景选择标题 */
-.scene-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #333;
-    margin: 20px 0 10px;
-    text-align: center;
 }
 
 /* 固定在底部的下一步按钮 */

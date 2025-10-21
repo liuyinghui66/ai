@@ -119,7 +119,7 @@
             </div>
             <div v-if="historyLoading" class="history-loading">加载中...</div>
             <div v-else-if="!historyHasMore && historySessions.length > 0" class="history-end">
-                没有更多了
+                我是有底线的
             </div>
             <div ref="historySentinel" class="history-sentinel" style="height: 1px"></div>
         </div>
@@ -541,7 +541,6 @@ watch(
     if (newId) {
       try {
         const history = await loadSessionMessages(newId);
-        console.log('✅ 加载到的历史消息:', history);
         messages.value = history;
         currentConversationId.value = newId;
       } catch (err) {
@@ -1041,13 +1040,13 @@ onMounted(() => {
     // 读取完整上下文
     const contextJson = sessionStorage.getItem('doctorChatContext');
     const context = contextJson ? JSON.parse(contextJson) : null;
-    doctorAvatar.value = context.doctor_info?.avatar;
+    doctorAvatar.value = context?.doctor_info?.avatar || 'default_doctor.jpg';
 
     if (context && context.theme_id && context.doctor_id) {
         // 发送完整上下文
         messages.value.push({
             type: 'ai',
-            content: `你好，请问有什么需要帮助的吗？`
+            content: `你好`
         });
     } else {
         messages.value.push({

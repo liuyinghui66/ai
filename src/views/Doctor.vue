@@ -5,7 +5,7 @@
                 <ArrowLeft />
             </el-icon>
         </div>
-        <div class="title">倍倍医生</div>
+        <div class="title">医生选择</div>
         <div class="more-btn">
             <el-icon>
                 <More />
@@ -25,7 +25,6 @@
                     v-if="msg.standalone && msg.contentType === 'doctor'"
                     class="standalone-card doctor-selector-card"
                 >
-                    <div class="scene-title">医生选择</div>
                     <DoctorForm
                         :doctors="msg.doctor.doctors"
                         :title="msg.doctor.title"
@@ -352,7 +351,7 @@ const goBack = () => {
     justify-content: center;
     align-items: center;
     flex-direction: column;
-    margin-top: 80px;
+    margin-top: 100px;
 }
 
 .standalone-card > * {
@@ -407,13 +406,6 @@ const goBack = () => {
     border-bottom-left-radius: 4px;
 }
 
-.scene-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #333;
-    margin: 20px 0 10px;
-    text-align: center;
-}
 
 .fixed-start-btn {
     position: fixed;

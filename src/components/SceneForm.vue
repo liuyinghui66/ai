@@ -24,7 +24,7 @@
           :key="qIndex"
           class="question-item"
         >
-          <span>{{ question }}</span>
+          {{ question }}
         </li>
       </ul>
     </div>
@@ -44,10 +44,8 @@ const props = defineProps({
 
 const emit = defineEmits(['select']);
 
-// 当前选中的主题 ID
 const selectedOption = ref(null);
 
-// 处理点击卡片
 const handleCardClick = (option) => {
   if (selectedOption.value === option.id) return;
 
@@ -63,57 +61,71 @@ const handleCardClick = (option) => {
 </script>
 
 <style scoped>
+/* 卡片容器 */
 .form-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
+  gap: 12px;
+  border: 1px solid #d0d0d0;
+  border-radius: 12px;
   padding: 16px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-  margin-bottom: 12px; /* 卡片之间的空隙 */
-  background-color: #e6f7ff; /* 统一设置为浅蓝色背景 */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  margin-bottom: 12px;
+  background-color: #f0f8ff; /* 柔和浅蓝，更舒适 */
 }
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start; 
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #2c3e50;
-}
+
+/* 卡片悬停效果 */
 .form-card:hover {
-  border-color: #409eff;
+  border-color: #2d4a8b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   transform: translateY(-1px);
 }
 
+/* 选中状态 */
 .form-card.active {
-  border-color: #409eff;
-  background-color: #bae7ff; /* 可选：选中时用更深一点的蓝色 */
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #2d4a8b;
+  background-color: #d6eaff; /* 选中时加深背景 */
+  box-shadow: 0 4px 16px rgba(45, 74, 139, 0.15);
+}
+
+/* 标题区域 */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-header .el-icon {
+  color: #2d4a8b;
+  font-size: 18px;
 }
 
 .card-title {
-  margin: 0 0 6px 0;
   font-size: 16px;
   font-weight: 600;
   color: #2c3e50;
   letter-spacing: 0.3px;
-  text-align: left; 
 }
 
+/* 异议点区域 */
 .section-title {
   margin: 0 0 8px 0;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
-  text-align: left;
+  color: #856404; /* 使用橙色突出“警告”类信息 */
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
+.section-title .el-icon {
+  color: #856404;
+}
+
+/* 异议点列表 */
 .questions-list {
   list-style: none;
   padding: 0;
@@ -123,15 +135,38 @@ const handleCardClick = (option) => {
   gap: 6px;
   max-height: 180px;
   overflow-y: auto;
+  border-radius: 6px;
+  background-color: #ffffff;
+  padding: 8px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .question-item {
   font-size: 13px;
-  color: #555;
-  line-height: 1.4;
-  padding: 4px 6px;
-  background-color: #ffffffcc; /* 半透明白色，适应蓝色背景 */
+  color: #333;
+  line-height: 1.5;
+  padding: 6px 8px;
+  background-color: #f8f9fa;
+  border-left: 3px solid #2d4a8b;
   border-radius: 4px;
+  word-break: break-word;
 }
 
+/* 小屏适配：紧凑一点 */
+@media (max-width: 768px) {
+  .form-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .card-title {
+    font-size: 15px;
+  }
+  .section-title {
+    font-size: 13px;
+  }
+  .question-item {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+}
 </style>

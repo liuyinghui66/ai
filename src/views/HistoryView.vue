@@ -3,15 +3,11 @@
     <!-- 顶部导航栏 -->
     <div class="navbar">
       <div class="back-btn" @click="goBack">
-        <el-icon>
-          <ArrowLeft />
-        </el-icon>
+        <el-icon><ArrowLeft /></el-icon>
       </div>
       <div class="title">历史练习</div>
       <div class="more-btn">
-        <el-icon>
-          <More />
-        </el-icon>
+        <el-icon><More /></el-icon>
       </div>
     </div>
 
@@ -25,121 +21,168 @@
 
       <!-- 历史记录列表 -->
       <div class="record-list">
-        <div v-for="(item, index) in records" :key="index" class="record-item">
+        <div v-for="(item, index) in records" :key="item.sessionId || index" class="record-item">
           <!-- 左侧：得分 -->
           <div class="score-section">
             <div class="score-label">得分</div>
-            <div class="score-number">{{ item.score }}</div>
+            <div :class="['score-number', { 'uncompleted': item.score === '未完成' }]">
+              {{ item.score }}
+            </div>
           </div>
 
           <!-- 右侧：内容 + 按钮 -->
           <div class="right-content">
             <div class="content-text">{{ item.content }}</div>
             <div class="time-info">
-              <el-icon>
-                <Clock />
-              </el-icon>
+              <el-icon><Clock /></el-icon>
               <span>{{ item.time }}</span>
-              <!-- item.modified_time.replace('T', ' ') -->
             </div>
             <div class="action-button">
-              <el-button type="primary" size="small" @click="handleRetry(item)">
-                查看结果
-              </el-button>
-              <el-button size="small" type="danger" @click.stop="deleteRecord(item, index)" style="margin-left: 8px;">
+              <el-button type="primary" size="small" @click="handleRetry(item)">查看结果</el-button>
+              <el-button
+                size="small"
+                type="danger"
+                @click.stop="deleteRecord(item)"
+                style="margin-left: 8px"
+              >
                 删除
               </el-button>
             </div>
           </div>
         </div>
+
+        <!-- 懒加载提示 -->
+        <div v-if="loadingMore" class="loading-tips">加载中...</div>
+        <div v-else-if="!hasMore" class="loading-tips">---我是有底线的---</div>
       </div>
 
-      <!-- 开始新练习按钮 -->
-      <div class="start-button-wrapper">
-        <el-button type="primary" size="large" class="start-button" @click="startNewExercise">
-          开始新练习
-        </el-button>
-      </div>
+      <!-- sentinel 占位元素 -->
+      <div ref="sentinel" class="sentinel"></div>
+    </div>
+
+    <!-- 开始新练习按钮 - 固定在底部 -->
+    <div class="start-button-wrapper">
+      <el-button type="primary" size="large" class="start-button" @click="startNewExercise">
+        开始新练习
+      </el-button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, More, Clock } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { useSessionStore } from '@/stores/session';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import { getTrainingAll, deleteTraining } from '@/api/training';
 
-
 const sessionStore = useSessionStore();
 const router = useRouter();
 
-const totalExercises = computed(() => records.value.length);
+// 分页状态
+const page = ref(1);
+const pageSize = ref(6);
 const records = ref([]);
-onMounted(async () => {
-  try {
-    // 1. 获取历史记录列表
-    const response = await getTrainingAll();
+const loadingMore = ref(false);
+const hasMore = ref(true);
+const sentinel = ref(null);
+const observer = ref(null);
+const totalExercises = ref(0);
 
-    // 按时间倒序排序
-    const sortedResponse = response.sort((a, b) => {
-      const timeA = new Date(a.modified_time).getTime();
-      const timeB = new Date(b.modified_time).getTime();
-      return timeB - timeA;
+// 格式化单条记录
+const formatRecord = (item) => ({
+  content: item.theme_title,
+  time: item.modified_time,
+  sessionId: item.session_id,
+  score: item.average_score !== null ? item.average_score : '未完成',
+});
+
+// 获取历史记录（分页）
+const fetchRecords = async (pageNum, append = false) => {
+  if (loadingMore.value || !hasMore.value) return;
+  loadingMore.value = true;
+
+  try {
+    const result = await getTrainingAll({
+      page: pageNum,
+      pageSize: pageSize.value,
     });
 
-    const recordsWithScore = await Promise.all(
-      sortedResponse.map(async (item) => {
-        try {
-          return {
-            content: item.theme_title,
-            time: item.modified_time,
-            sessionId: item.session_id,
-            score: item.average_score !== null
-              ? item.average_score
-              : '未完成'
-          };
-        } catch (err) {
-          return {
-            content: item.theme_title,
-            time: item.modified_time,
-            sessionId: item.session_id,
-            score: 'NA'
-          };
-        }
-      })
-    );
+    const { list, total } = result; // 解构 total
 
-    // 3. 更新 records
-    records.value = recordsWithScore;
+    if (pageNum === 1) {
+      totalExercises.value = total;
+    }
 
+    // 判断是否还有更多
+    const hasMoreData = list.length === pageSize.value;
+
+    // 格式化并排序
+    const newRecords = list.map(formatRecord);
+    newRecords.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+    // 追加或替换
+    if (append) {
+      records.value.push(...newRecords);
+    } else {
+      records.value = newRecords;
+    }
+
+    hasMore.value = hasMoreData;
+    page.value = pageNum;
   } catch (error) {
     console.error('加载历史记录失败：', error);
-    ElMessage.error('加载历史记录失败');
+    ElMessage.error('加载失败');
+    if (records.value.length === 0) {
+      totalExercises.value = 0; // 防止无数据时总数未初始化
+    }
+    hasMore.value = false;
+  } finally {
+    loadingMore.value = false;
   }
-});
-const goBack = () => {
-  window.history.back();
 };
 
+// 初始化：加载第一页
+onMounted(async () => {
+  await fetchRecords(1, false);
+
+  // 设置 IntersectionObserver
+  observer.value = new IntersectionObserver(
+    (entries) => {
+      if (entries[0].isIntersecting && hasMore.value) {
+        fetchRecords(page.value + 1, true);
+      }
+    },
+    { threshold: 0.2 }
+  );
+
+  if (sentinel.value) {
+    observer.value.observe(sentinel.value);
+  }
+});
+
+// 组件销毁时清理 observer
+onUnmounted(() => {
+  if (observer.value) {
+    observer.value.disconnect();
+  }
+});
+
+// 删除记录
 const deleteRecord = async (item) => {
   ElMessageBox.confirm('确定要删除这条历史记录吗？', '删除记录', {
     confirmButtonText: '删除',
     cancelButtonText: '取消',
-    type: 'warning'
+    type: 'warning',
   })
     .then(async () => {
       try {
         await deleteTraining(item.sessionId);
-
-        // 根据 sessionId 过滤掉该条记录
-        records.value = records.value.filter(record => record.sessionId !== item.sessionId);
-
+        records.value = records.value.filter((r) => r.sessionId !== item.sessionId);
         ElMessage.success('删除成功');
       } catch (error) {
-        console.error('删除请求失败：', error);
+        console.error('删除失败：', error);
         ElMessage.error('删除失败，请重试');
       }
     })
@@ -148,6 +191,7 @@ const deleteRecord = async (item) => {
     });
 };
 
+// 查看结果
 const handleRetry = (item) => {
   const { sessionId } = item;
   if (!sessionId) {
@@ -158,38 +202,41 @@ const handleRetry = (item) => {
   router.push('/ai-sales-assistant');
 };
 
+// 开始新练习
 const startNewExercise = () => {
   sessionStore.setActiveSessionId(null);
   router.push('/scene');
 };
+
+// 返回
+const goBack = () => {
+  window.history.back();
+};
 </script>
 
 <style scoped>
-/* 全局样式 */
+/* === 保持原有所有样式不变 === */
 .history-page {
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background-color: #f5f5f5;
+  background-color: #f5f7fa;
   color: #333;
   min-height: 100vh;
+  position: relative;
 }
 
-/* 导航栏 - 固定在顶部 */
 .navbar {
   height: 70px;
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #4d5d8e;
+  background: #2d4a8b;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   border-bottom: 1px solid #eee;
-
-  /* 固定定位 */
   position: fixed;
   top: 0;
   left: 0;
   z-index: 1000;
-  /* 确保在所有内容之上 */
 }
 
 .navbar .back-btn,
@@ -208,18 +255,14 @@ const startNewExercise = () => {
   color: white;
 }
 
-/* 主体内容 */
 .content {
   padding: 16px;
-  background-color: white;
+  background-color: #ffffff;
   overflow: hidden;
-
-  /* 防止被顶部导航栏遮挡 */
   padding-top: 86px;
-  /* 70px (navbar) + 16px (原上边距) */
+  padding-bottom: 80px;
 }
 
-/* 总练习次数 */
 .total-exercises {
   text-align: center;
   margin-bottom: 24px;
@@ -227,124 +270,107 @@ const startNewExercise = () => {
 
 .total-exercises .label {
   font-size: 14px;
-  color: #666;
+  color: #666666;
   margin-bottom: 4px;
 }
 
 .total-exercises .count {
   font-size: 48px;
   font-weight: 700;
-  color: #007aff;
+  color: #0066cc;
   letter-spacing: 2px;
 }
 
-/* 记录列表 - 支持滚动 */
 .record-list {
-  overflow-y: auto;
-  margin-bottom: 24px;
-  border-radius: 8px;
-  background: white;
-  max-height: 640px;
-}
-
-/* 记录项 */
-.record-item {
-  background-color: #e6f7ff;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
-  border: 1px solid #d0e5f5;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-/* 左侧：得分区 */
-.score-section {
-  flex-shrink: 0;
-  text-align: center;
-  width: 40px;
-}
-
-.score-label {
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 4px;
-}
-
-.score-number {
-  font-size: 12px;
-  font-weight: bold;
-  color: #007aff;
-  background: white;
-  padding: 4px 1px;
-  border-radius: 8px;
-  /* min-width: 30px; */
-  text-align: center;
-  width: 45px;
-  margin-top: 10px;
-}
-
-/* 右侧内容区 */
-.right-content {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+}
+
+.record-item {
+  display: flex;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.score-section {
+  width: 80px;
+  background: #ecf5ff;
+  color: #409eff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.score-section .score-label {
+  font-size: 12px;
+}
+
+.score-section .score-number {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.score-section .uncompleted {
+  color: #999;
+  font-size: 14px;
+}
+
+.right-content {
+  flex: 1;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
 }
 
 .content-text {
-  font-size: 14px;
+  font-size: 16px;
   color: #333;
-  line-height: 1.4;
-  word-wrap: break-word;
+  margin-bottom: 8px;
 }
 
 .time-info {
   display: flex;
   align-items: center;
-  gap: 4px;
   font-size: 12px;
   color: #999;
+  margin-bottom: 12px;
 }
 
 .time-info .el-icon {
-  font-size: 12px;
+  margin-right: 4px;
 }
 
 .action-button {
   display: flex;
   justify-content: flex-end;
-  margin-top: 8px;
 }
 
-.action-button .el-button {
-  font-size: 12px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background-color: #007aff;
-  color: white;
-  border: none;
-  cursor: pointer;
-}
-
-.action-button .el-button:hover {
-  background-color: #0056b3;
-}
-
-/* 开始新练习按钮 */
 .start-button-wrapper {
-  text-align: center;
-  margin: 24px 0;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 12px 0px;
+  background-color: #ffffff;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 1001;
+  display: flex;
+  justify-content: center;
 }
 
 .start-button {
   width: 100%;
+  max-width: 400px;
   padding: 12px 0;
   font-size: 16px;
   font-weight: 500;
   border-radius: 8px;
-  background-color: #007aff;
+  background-color: #0055aa;
   color: white;
   border: none;
   cursor: pointer;
@@ -352,7 +378,20 @@ const startNewExercise = () => {
 }
 
 .start-button:hover {
-  background-color: #0056b3;
+  background-color: #2d4a8b;
   transform: translateY(-1px);
+}
+
+/* 新增：加载提示和 sentinel */
+.loading-tips {
+  text-align: center;
+  padding: 16px;
+  color: #999;
+  font-size: 14px;
+}
+
+.sentinel {
+  height: 20px;
+  width: 100%;
 }
 </style>
