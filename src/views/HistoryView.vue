@@ -102,11 +102,16 @@ const formatRecord = (item) => ({
 const fetchRecords = async (pageNum, append = false) => {
   if (loadingMore.value || !hasMore.value) return;
   loadingMore.value = true;
+  const userId = localStorage.getItem('userId')
+          if (!userId) {
+              throw new Error('用户ID未找到')
+          }
 
   try {
     const result = await getTrainingAll({
       page: pageNum,
       pageSize: pageSize.value,
+      modified_by: userId
     });
 
     const { list, total } = result; // 解构 total
@@ -192,12 +197,15 @@ const deleteRecord = async (item) => {
 };
 
 // 查看结果
+// 查看结果
 const handleRetry = (item) => {
   const { sessionId } = item;
   if (!sessionId) {
     ElMessage.warning('会话 ID 不存在');
     return;
   }
+  // 存储 sessionId 到 localStorage
+  localStorage.setItem('currentSessionId', sessionId);
   sessionStore.setActiveSessionId(sessionId);
   router.push('/ai-sales-assistant');
 };

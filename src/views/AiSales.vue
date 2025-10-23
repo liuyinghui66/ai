@@ -825,9 +825,15 @@ onMounted(() => {
     // === ✅ 使用全局 wsManager ===
     const token = JSON.parse(localStorage.getItem('access_token'));
     const tokenValue = token.value.startsWith('Bearer ') ? token.value.split(' ')[1] : token.value;
+    const currentSessionId = localStorage.getItem('currentSessionId') || '';
+    console.log("1111",currentSessionId)
+    // 拼接地址：有 ID 则添加参数，无 ID 则不拼接
+    const wsUrl = currentSessionId 
+        ? `${config.wsBaseUrl}${config.conversationWs}?session_id=${currentSessionId}`
+        : `${config.wsBaseUrl}${config.conversationWs}`;
 
-
-    wsManager.connect(`${config.wsBaseUrl}${config.conversationWs}`, tokenValue);
+    // 建立 WS 连接（传入拼接后的地址）
+    wsManager.connect(wsUrl, tokenValue);
 
     // 添加本页面的消息监听器
     const handleMessage = async (message) => {
