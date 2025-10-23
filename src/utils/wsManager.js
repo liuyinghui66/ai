@@ -28,13 +28,19 @@ class WebSocketManager {
         this.url = url;
         this.token = token;
 
-        // 如果已有实例，先关闭（避免残留）
+
         if (this.ws) {
             this.ws.close();
         }
 
         console.log('[WS] 正在连接...');
-        this.ws = new WebSocket(`${url}`);
+        const currentSessionId = localStorage.getItem('currentSessionId') || '';
+
+        const fullUrl = currentSessionId
+            ? `${url}&token=${token}`  
+            : `${url}?token=${token}`;  
+
+        this.ws = new WebSocket(fullUrl);
 
         this.ws.onopen = () => {
             console.log('[WS] 连接成功');

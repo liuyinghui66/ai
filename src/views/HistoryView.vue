@@ -212,6 +212,7 @@ const handleRetry = (item) => {
 
 // 开始新练习
 const startNewExercise = () => {
+  localStorage.removeItem('currentSessionId');
   sessionStore.setActiveSessionId(null);
   router.push('/scene');
 };
