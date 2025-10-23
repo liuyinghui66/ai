@@ -828,10 +828,9 @@ onMounted(() => {
     const currentSessionId = localStorage.getItem('currentSessionId') || '';
     console.log("1111",currentSessionId)
     // 拼接地址：有 ID 则添加参数，无 ID 则不拼接
-    const wsUrl = currentSessionId 
-        ? `${config.wsBaseUrl}${config.conversationWs}?session_id=${currentSessionId}`
-        : `${config.wsBaseUrl}${config.conversationWs}`;
-
+   const wsUrl = currentSessionId 
+    ? `${config.wsBaseUrl}${config.conversationWs}?session_id=${currentSessionId}&token=${tokenValue}`
+    : `${config.wsBaseUrl}${config.conversationWs}?token=${tokenValue}`;
     // 建立 WS 连接（传入拼接后的地址）
     wsManager.connect(wsUrl, tokenValue);
 

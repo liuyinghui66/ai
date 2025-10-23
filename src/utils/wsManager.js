@@ -34,7 +34,7 @@ class WebSocketManager {
         }
 
         console.log('[WS] 正在连接...');
-        this.ws = new WebSocket(`${url}?token=${token}`);
+        this.ws = new WebSocket(`${url}`);
 
         this.ws.onopen = () => {
             console.log('[WS] 连接成功');
